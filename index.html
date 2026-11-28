@@ -855,6 +855,35 @@
     opacity: 0.4;
     cursor: not-allowed;
   }
+
+  /* ===== BFC phase 1 design polish ===== */
+  #nav-settings, #nav-photo { display: none !important; }
+  .bottom-nav-inner { grid-template-columns: repeat(3, 1fr); }
+  .item-card { padding: 12px; gap: 12px; border-radius: 16px; cursor: pointer; transition: background .15s, transform .1s; }
+  .item-card:active { background: var(--bg-card-hover); transform: scale(0.99); }
+  .item-card.is-off { opacity: .55; }
+  .item-thumb { width: 72px; height: 72px; border-radius: 14px; }
+  .item-thumb img { width: 72px; height: 72px; }
+  .item-thumb svg { width: 30px; height: 30px; }
+  .item-middle { flex: 1; min-width: 0; text-align: right; }
+  .item-name { font-size: 15px; font-weight: 800; }
+  .item-desc { margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .item-price-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .item-price { color: var(--accent-bright); font-weight: 800; font-size: 14px; }
+  .item-price small { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+  .off-badge { font-size: 11px; color: #FCA5A5; background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.3); padding: 2px 8px; border-radius: 999px; }
+  .item-card .add-btn { flex-shrink: 0; }
+  .detail-media { width: 100%; aspect-ratio: 16/10; border-radius: 18px; overflow: hidden; background: #F5EBD6; display: flex; align-items: center; justify-content: center; margin-bottom: 14px; }
+  .detail-media img { width: 100%; height: 100%; object-fit: cover; }
+  .detail-ph svg { width: 56px; height: 56px; }
+  .detail-cat { color: var(--accent-bright); font-size: 12px; font-weight: 700; text-align: right; }
+  .detail-name { font-size: 22px; font-weight: 900; text-align: right; margin: 2px 0 6px; }
+  .detail-desc { color: var(--text-muted); font-size: 14px; line-height: 1.6; text-align: right; margin-bottom: 14px; }
+  .detail-sizes { display: flex; flex-direction: column; gap: 8px; }
+  .detail-size-row { display: flex; align-items: center; gap: 10px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; }
+  .detail-size-label { flex: 1; text-align: right; font-weight: 700; }
+  .detail-size-price { color: var(--accent-bright); font-weight: 800; }
+  .detail-note { margin-top: 10px; text-align: center; font-size: 11px; color: var(--text-muted); }
 </style>
 </head>
 <body>
@@ -1126,6 +1155,17 @@
   </div>
 </div>
 
+<!-- Item detail -->
+<div class="modal-backdrop" id="detailModal" onclick="closeModalOnBackdrop(event, 'detailModal')">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <button class="close-btn" onclick="closeModal('detailModal')">✕</button>
+      <div></div>
+    </div>
+    <div id="detailBody"></div>
+  </div>
+</div>
+
 <!-- Cart Modal -->
 <div class="modal-backdrop" id="cartModal" onclick="closeModalOnBackdrop(event, 'cartModal')">
   <div class="modal-sheet">
@@ -1191,7 +1231,7 @@ const WHATSAPP_NUMBER = '201214313680';
 const STORAGE_KEY = 'bfc_menu_last_v2';
 const PHOTO_SLOTS_KEY = 'bfc_user_10_photo_slots_v1';
 
-const categories = [
+let categories = [
   { id: 'all', label: 'الكل', icon: 'all' },
   { id: 'hot', label: 'سخن', icon: 'cup' },
   { id: 'cold', label: 'بارد', icon: 'iced' },
@@ -1386,7 +1426,8 @@ document.querySelectorAll('.bfc-brand-logo-img').forEach(el => { el.src = BFC_LO
 try { localStorage.removeItem('bfc_saved_cart_v1'); } catch (e) {}
 function saveCartToStorage() {}
 
-let menuItems = loadSavedItems();
+let menuItems = JSON.parse(JSON.stringify(defaultMenuItems));
+const BASE_CATEGORIES = categories.slice();
 let selectedCategory = 'all';
 let cart = [];
 let searchDebounceTimer = null;
@@ -1602,8 +1643,8 @@ function renderFeatured() {
   const grid = document.getElementById('featuredGrid');
   const featured = menuItems.filter(i => i.featured);
   grid.innerHTML = featured.map(item => `
-    <div class="featured-card" onclick="handleAddClick('${item.id}')">
-      <button class="mini-plus" aria-label="إضافة">+</button>
+    <div class="featured-card" onclick="openDetail('${item.id}')">
+      <button class="mini-plus" aria-label="إضافة" onclick="event.stopPropagation(); handleAddClick('${item.id}')">+</button>
       <div style="text-align: right;">
         <div class="featured-name">${item.name}</div>
         <div class="featured-price">${formatPriceLabel(item.sizes)} ج.م</div>
@@ -1698,28 +1739,82 @@ function renderMenu() {
 }
 
 function renderItemCard(item) {
+  const off = item.available === false;
   return `
-    <div class="item-card">
-      <div class="item-left">
-        <div class="item-actions-row">
-          <button class="edit-item-btn" onclick="openEditItem('${item.id}')">تعديل</button>
-          <button class="add-btn" onclick="handleAddClick('${item.id}')" aria-label="إضافة ${item.name}">+</button>
-        </div>
-        <div class="item-price">${formatPriceLabel(item.sizes)}</div>
-        <div style="font-size:9.5px; color:var(--text-muted); line-height:1.1;">غير شامل الضريبة</div>
+    <div class="item-card ${off ? 'is-off' : ''}" onclick="openDetail('${item.id}')">
+      <div class="item-thumb">
+        ${getItemThumbHtml(item)}
       </div>
       <div class="item-middle">
         <div class="item-name-row">
           <span class="item-name">${item.name}</span>
           ${item.isNew ? '<span class="new-badge">NEW</span>' : ''}
         </div>
-        <div class="item-desc">${item.desc}</div>
+        <div class="item-desc">${item.desc || ''}</div>
+        <div class="item-price-row">
+          <span class="item-price">${formatPriceLabel(item.sizes)} <small>ج.م</small></span>
+          ${off ? '<span class="off-badge">غير متاح حاليا</span>' : ''}
+        </div>
       </div>
-      <div class="item-thumb">
-        ${getItemThumbHtml(item)}
-      </div>
+      ${off ? '' : `<button class="add-btn" onclick="event.stopPropagation(); handleAddClick('${item.id}')" aria-label="إضافة ${item.name}">+</button>`}
     </div>
   `;
+}
+
+function openDetail(itemId) {
+  const item = menuItems.find(i => i.id === itemId);
+  if (!item) return;
+  const off = item.available === false;
+  const cat = categories.find(c => c.id === item.category);
+  document.getElementById('detailBody').innerHTML = `
+    <div class="detail-media">${item.image ? `<img src="${item.image}" alt="${item.name}" />` : `<div class="detail-ph">${getDefaultIconSvg(item.icon)}</div>`}</div>
+    <div class="detail-cat">${cat ? cat.label : ''}${item.isNew ? ' · جديد' : ''}</div>
+    <div class="detail-name">${item.name}</div>
+    <div class="detail-desc">${item.desc || ''}</div>
+    <div class="detail-sizes">
+      ${item.sizes.map((sz, idx) => `
+        <div class="detail-size-row">
+          <span class="detail-size-price">${sz.price} ج.م</span>
+          <span class="detail-size-label">${sz.label}</span>
+          ${off ? '' : `<button class="add-btn" onclick="selectSizeAndAdd('${item.id}', ${idx}); closeModal('detailModal')" aria-label="إضافة">+</button>`}
+        </div>`).join('')}
+    </div>
+    <div class="detail-note">الأسعار غير شاملة الضريبة</div>
+    ${off ? '<div class="off-badge" style="text-align:center;margin-top:10px;">غير متاح حاليا</div>' : ''}
+  `;
+  document.getElementById('detailModal').classList.add('open');
+}
+
+function mapDbItem(r) {
+  return { id: r.id, name: r.name, desc: r.descr || '', category: r.category_id, icon: r.icon || 'cup', image: r.image_url || '', featured: !!r.featured, isNew: !!r.is_new, available: r.available !== false, sizes: Array.isArray(r.sizes) ? r.sizes : [] };
+}
+
+function applyMenuData(cats, items) {
+  categories = [BASE_CATEGORIES[0]].concat(cats.map(c => ({ id: c.id, label: c.label, icon: c.icon || 'cup' })));
+  menuItems = items.map(mapDbItem).filter(i => i.sizes.length);
+  if (selectedCategory !== 'all' && !categories.find(c => c.id === selectedCategory)) selectedCategory = 'all';
+  renderCategories();
+  renderFeatured();
+  renderMenu();
+}
+
+async function loadMenuFromDb() {
+  const H = { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY };
+  try {
+    const cached = localStorage.getItem('bfc_menu_cache_v3');
+    if (cached) { const c = JSON.parse(cached); applyMenuData(c.cats, c.items); }
+  } catch (e) {}
+  try {
+    const [rc, ri] = await Promise.all([
+      fetch(SUPABASE_URL + '/rest/v1/bfc_categories?active=eq.true&order=sort.asc', { headers: H, cache: 'no-store' }),
+      fetch(SUPABASE_URL + '/rest/v1/bfc_items?order=sort.asc,name.asc', { headers: H, cache: 'no-store' })
+    ]);
+    if (!rc.ok || !ri.ok) throw new Error('menu fetch failed');
+    const cats = await rc.json(), items = await ri.json();
+    if (!Array.isArray(cats) || !Array.isArray(items) || !items.length) throw new Error('empty');
+    applyMenuData(cats, items);
+    try { localStorage.setItem('bfc_menu_cache_v3', JSON.stringify({ cats, items })); } catch (e) {}
+  } catch (e) { /* keep cached or built-in menu */ }
 }
 
 function openEditItem(itemId) {
@@ -1848,6 +1943,7 @@ function resetMenuData() {
 function handleAddClick(itemId) {
   const item = menuItems.find(i => i.id === itemId);
   if (!item) return;
+  if (item.available === false) { showToast('الصنف غير متاح حاليا'); return; }
   if (item.sizes.length === 1) {
     addToCart(item, item.sizes[0]);
     return;
@@ -2144,6 +2240,7 @@ renderCategories();
 renderFeatured();
 renderMenu();
 updateCartBadges();
+loadMenuFromDb();
 
 // ================= 10 CUSTOM PHOTO SLOTS ("صورتك") + AI ENHANCE ON DOWNLOAD =================
 const TOTAL_PHOTO_SLOTS = 10;
