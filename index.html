@@ -2069,6 +2069,7 @@ function updateCartBadges() {
 }
 
 function openCart() {
+  if (chk.type === 'دليفري') startLocWatch();
   renderCart();
   document.getElementById('cartModal').classList.add('open');
 }
@@ -2137,7 +2138,7 @@ function renderCart() {
     </div>
     <div class="field-group">
       <label class="field-label">موقعك على الخريطة (إجباري)</label>
-      <button type="button" class="secondary-btn" onclick="shareLocation()" ${chk.locBusy ? 'disabled' : ''}>${chk.lat != null ? '✅ تم تحديد موقعك (اضغط للتحديث)' : (chk.locBusy ? 'جاري تحديد الموقع...' : '📍 شارك موقعي')}</button>
+      <button type="button" class="secondary-btn" onclick="shareLocation()">${chk.lat != null ? '✅ موقعك بيتحدث تلقائي (اضغط لتحديث فوري)' : (chk.locBusy ? 'جاري تحديد الموقع...' : '📍 شارك موقعي')}</button>
       ${chk.locMsg ? `<div style="font-size:12px; color:#FCD34D; margin-top:6px;">${chk.locMsg}</div>` : ''}
     </div>` : ''}
     <div class="field-group">
@@ -2173,24 +2174,44 @@ function renderCart() {
 
 function chkSet(k, v, rerender) {
   chk[k] = v;
-  if (k === 'type' && v !== 'دليفري') { /* keep location for later */ }
+  if (k === 'type') { if (v === 'دليفري') startLocWatch(); else stopLocWatch(); }
   if (rerender) renderCart();
   else if (k === 'phone' || k === 'addr') { const e = document.getElementById('chkErr'); if (e) e.style.display = 'none'; }
 }
 
+let _locWatch = null, _locPending = false;
+function locApply(pos, force) {
+  const la = pos.coords.latitude, ln = pos.coords.longitude;
+  const moved = chk.lat == null ? 1e9 : distanceKm(chk.lat, chk.lng, la, ln) * 1000;
+  if (!force && moved < 20) return;
+  chk.lat = la; chk.lng = ln;
+  const c = BFC_CFG.cafe;
+  chk.dist = Number((distanceKm(c.lat, c.lng, la, ln) * BFC_CFG.roadFactor).toFixed(2));
+  chk.locBusy = false; chk.locMsg = '';
+  const ae = document.activeElement;
+  if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && document.getElementById('cartModal').contains(ae)) {
+    _locPending = true;
+    ae.addEventListener('blur', function () { if (_locPending) { _locPending = false; renderCart(); } }, { once: true });
+  } else { renderCart(); }
+}
+function locErr(err) {
+  chk.locBusy = false;
+  if (chk.lat == null) chk.locMsg = err && err.code === 1 ? 'لازم تسمح بالوصول للموقع من إعدادات المتصفح عشان نحسب التوصيل' : 'تعذر تحديد الموقع، جرب تاني';
+  renderCart();
+}
+function startLocWatch() {
+  if (_locWatch !== null || !navigator.geolocation) return;
+  if (chk.lat == null) { chk.locBusy = true; }
+  _locWatch = navigator.geolocation.watchPosition(function (p) { locApply(p, chk.lat == null); }, locErr, { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 });
+}
+function stopLocWatch() {
+  if (_locWatch !== null) { try { navigator.geolocation.clearWatch(_locWatch); } catch (e) {} _locWatch = null; }
+}
 function shareLocation() {
   if (!navigator.geolocation) { chk.locMsg = 'المتصفح لا يدعم تحديد الموقع'; renderCart(); return; }
   chk.locBusy = true; chk.locMsg = ''; renderCart();
-  navigator.geolocation.getCurrentPosition(pos => {
-    chk.lat = pos.coords.latitude; chk.lng = pos.coords.longitude;
-    const c = BFC_CFG.cafe;
-    chk.dist = Number((distanceKm(c.lat, c.lng, chk.lat, chk.lng) * BFC_CFG.roadFactor).toFixed(2));
-    chk.locBusy = false; chk.locMsg = ''; renderCart();
-  }, err => {
-    chk.locBusy = false;
-    chk.locMsg = err && err.code === 1 ? 'لازم تسمح بالوصول للموقع من إعدادات المتصفح عشان نحسب التوصيل' : 'تعذر تحديد الموقع، جرب تاني';
-    renderCart();
-  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  stopLocWatch();
+  navigator.geolocation.getCurrentPosition(function (p) { locApply(p, true); startLocWatch(); }, function (e) { locErr(e); startLocWatch(); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
 }
 
 function showChkErr(m) { const e = document.getElementById('chkErr'); if (e) { e.textContent = m; e.style.display = 'block'; } }
@@ -2290,6 +2311,7 @@ function clearCart() {
 }
 
 function closeModal(id) {
+  if (id === 'cartModal') stopLocWatch();
   document.getElementById(id).classList.remove('open');
 }
 
