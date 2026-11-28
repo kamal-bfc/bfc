@@ -1004,7 +1004,7 @@ body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bot
 
     <div class="categories-strip" id="categoriesStrip"></div>
     <div style="text-align:center; font-size:11.5px; color:#FCD34D; background:rgba(217,119,36,0.1); border:1px dashed rgba(245,158,11,0.3); border-radius:10px; padding:6px 10px; margin-bottom:12px; font-weight:700;">
-      * جميع الأسعار المعروضة غير شاملة الضريبة (5% على المشروبات والمأكولات • 3% على قسم البن)
+      * تُضاف رسوم الطلب (<span id="feePctNote">5</span>%) على إجمالي الطلب عند التأكيد
     </div>
 
     <div id="featuredBlock">
@@ -1814,7 +1814,7 @@ function openDetail(itemId) {
           ${off ? '' : `<button class="add-btn" onclick="selectSizeAndAdd('${item.id}', ${idx}); closeModal('detailModal')" aria-label="إضافة">+</button>`}
         </div>`).join('')}
     </div>
-    <div class="detail-note">الأسعار غير شاملة الضريبة</div>
+    <div class="detail-note">تُضاف رسوم الطلب عند التأكيد</div>
     ${off ? '<div class="off-badge" style="text-align:center;margin-top:10px;">غير متاح حاليا</div>' : ''}
   `;
   document.getElementById('detailModal').classList.add('open');
@@ -2000,35 +2000,46 @@ function selectSizeAndAdd(itemId, sizeIndex) {
   closeModal('sizeModal');
 }
 
+const CAFE_DEFAULT = { lat: 31.19971, lng: 29.89951 };
+let BFC_CFG = { feePct: 5, cafe: CAFE_DEFAULT, roadFactor: 1.3,
+  tiers: [{ upto_km: 2, fee: 20 }, { upto_km: 4, fee: 30 }, { upto_km: 6, fee: 40 }, { upto_km: null, fee: 50 }] };
+let chk = { type: 'داخل الكافيه', name: '', phone: '', addr: '', notes: '', lat: null, lng: null, dist: null, locMsg: '', locBusy: false };
+
+async function loadSettingsFromDb() {
+  try {
+    const r = await fetch(SUPABASE_URL + '/rest/v1/bfc_settings?select=key,value', { headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY }, cache: 'no-store' });
+    if (!r.ok) return;
+    const rows = await r.json(); const m = {}; rows.forEach(x => m[x.key] = x.value);
+    if (typeof m.order_fee_pct === 'number') BFC_CFG.feePct = m.order_fee_pct;
+    if (m.cafe && typeof m.cafe.lat === 'number') BFC_CFG.cafe = m.cafe;
+    if (typeof m.road_factor === 'number') BFC_CFG.roadFactor = m.road_factor;
+    if (Array.isArray(m.delivery_tiers) && m.delivery_tiers.length) BFC_CFG.tiers = m.delivery_tiers;
+    const n = document.getElementById('feePctNote'); if (n) n.textContent = BFC_CFG.feePct;
+    if (document.getElementById('cartModal').classList.contains('open')) renderCart();
+  } catch (e) {}
+}
+
+function distanceKm(lat1, lng1, lat2, lng2) {
+  const R = 6371, d2r = Math.PI / 180;
+  const dLat = (lat2 - lat1) * d2r, dLng = (lng2 - lng1) * d2r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * d2r) * Math.cos(lat2 * d2r) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function deliveryFeeFor(km) {
+  const t = BFC_CFG.tiers.slice().sort((a, b) => (a.upto_km == null ? 1e9 : a.upto_km) - (b.upto_km == null ? 1e9 : b.upto_km));
+  for (const x of t) { if (x.upto_km == null || km <= x.upto_km) return Number(x.fee); }
+  return Number(t[t.length - 1].fee);
+}
+
 function calculateCartTotals() {
   let subtotal = 0;
-  let tax5 = 0;
-  let tax3 = 0;
-
-  cart.forEach(c => {
-    const itemTotal = c.price * c.qty;
-    subtotal += itemTotal;
-    let cat = c.category;
-    if (!cat) {
-      const found = menuItems.find(m => m.name === c.name);
-      cat = found ? found.category : 'hot';
-    }
-    if (cat === 'coffee') {
-      tax3 += itemTotal * 0.03;
-    } else {
-      tax5 += itemTotal * 0.05;
-    }
-  });
-
-  const totalTax = Number((tax5 + tax3).toFixed(2));
-  const grandTotal = Number((subtotal + totalTax).toFixed(2));
-  return {
-    subtotal: Number(subtotal.toFixed(2)),
-    tax5: Number(tax5.toFixed(2)),
-    tax3: Number(tax3.toFixed(2)),
-    totalTax,
-    grandTotal
-  };
+  cart.forEach(c => { subtotal += c.price * c.qty; });
+  subtotal = Number(subtotal.toFixed(2));
+  const orderFee = Number((subtotal * BFC_CFG.feePct / 100).toFixed(2));
+  const isDelivery = chk.type === 'دليفري';
+  const deliveryFee = (isDelivery && chk.dist != null) ? deliveryFeeFor(chk.dist) : 0;
+  const grandTotal = Number((subtotal + orderFee + deliveryFee).toFixed(2));
+  return { subtotal, orderFee, deliveryFee, isDelivery, grandTotal };
 }
 
 function addToCart(item, sizeObj) {
@@ -2102,53 +2113,87 @@ function renderCart() {
   `).join('');
 
   const totals = calculateCartTotals();
+  const escA = v => String(v || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const dl = totals.isDelivery;
   footerEl.innerHTML = `
     <div class="field-group" style="margin-top:10px;">
       <label class="field-label">نوع الطلب</label>
-      <select id="orderTypeInput" class="field-select">
-        <option value="داخل الكافيه">داخل الكافيه</option>
-        <option value="تيك أواي">تيك أواي</option>
-        <option value="دليفري">دليفري</option>
+      <select id="orderTypeInput" class="field-select" onchange="chkSet('type', this.value, true)">
+        ${['داخل الكافيه', 'تيك أواي', 'دليفري'].map(o => `<option value="${o}" ${chk.type === o ? 'selected' : ''}>${o}</option>`).join('')}
       </select>
     </div>
     <div class="field-group">
-      <label class="field-label">الاسم / رقم الترابيزة أو العنوان</label>
-      <input type="text" id="customerInfoInput" class="field-input" placeholder="مثال: ترابيزة 4 أو العنوان..." />
+      <label class="field-label">${dl ? 'الاسم' : 'الاسم / رقم الترابيزة'}</label>
+      <input type="text" id="customerInfoInput" class="field-input" value="${escA(chk.name)}" oninput="chkSet('name', this.value)" placeholder="${dl ? 'اسمك' : 'مثال: ترابيزة 4'}" />
+    </div>
+    ${dl ? `
+    <div class="field-group">
+      <label class="field-label">رقم الموبايل (إجباري)</label>
+      <input type="tel" inputmode="tel" id="phoneInput" class="field-input" value="${escA(chk.phone)}" oninput="chkSet('phone', this.value)" placeholder="01xxxxxxxxx" />
     </div>
     <div class="field-group">
+      <label class="field-label">تفاصيل العنوان (إجباري)</label>
+      <input type="text" id="addrInput" class="field-input" value="${escA(chk.addr)}" oninput="chkSet('addr', this.value)" placeholder="الشارع، رقم العمارة، الدور، علامة مميزة" />
+    </div>
+    <div class="field-group">
+      <label class="field-label">موقعك على الخريطة (إجباري)</label>
+      <button type="button" class="secondary-btn" onclick="shareLocation()" ${chk.locBusy ? 'disabled' : ''}>${chk.lat != null ? '✅ تم تحديد موقعك (اضغط للتحديث)' : (chk.locBusy ? 'جاري تحديد الموقع...' : '📍 شارك موقعي')}</button>
+      ${chk.locMsg ? `<div style="font-size:12px; color:#FCD34D; margin-top:6px;">${chk.locMsg}</div>` : ''}
+    </div>` : ''}
+    <div class="field-group">
       <label class="field-label">ملاحظات عامة على الأوردر</label>
-      <textarea id="orderNotesInput" rows="2" class="field-textarea" placeholder="أي ملاحظات إضافية..."></textarea>
+      <textarea id="orderNotesInput" rows="2" class="field-textarea" oninput="chkSet('notes', this.value)" placeholder="أي ملاحظات إضافية...">${escA(chk.notes)}</textarea>
     </div>
     <div style="background:rgba(255,248,240,0.03); border:1px solid var(--border); border-radius:14px; padding:10px 12px; margin-top:6px;">
       <div style="display:flex; justify-content:space-between; align-items:center; padding:3px 0; font-size:13px; color:var(--text-muted);">
         <span>${totals.subtotal} ج.م</span>
-        <span>المجموع (غير شامل الضريبة)</span>
+        <span>الأصناف</span>
       </div>
-      ${totals.tax5 > 0 ? `
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:3px 0; font-size:12.5px; color:#FCD34D;">
-        <span>${totals.tax5} ج.م</span>
-        <span>ضريبة المشروبات والمأكولات (5%)</span>
-      </div>` : ''}
-      ${totals.tax3 > 0 ? `
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:3px 0; font-size:12.5px; color:#FCD34D;">
-        <span>${totals.tax3} ج.م</span>
-        <span>ضريبة قسم البن (3%)</span>
-      </div>` : ''}
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:3px 0; font-size:13px; color:#FBBF24; font-weight:700;">
-        <span>${totals.totalTax} ج.م</span>
-        <span>قيمة الضريبة</span>
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:3px 0; font-size:13px; color:#FCD34D;">
+        <span>${totals.orderFee} ج.م</span>
+        <span>رسوم الطلب (${BFC_CFG.feePct}%)</span>
       </div>
+      ${dl ? `
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:3px 0; font-size:13px; color:#FCD34D;">
+        <span>${chk.dist != null ? totals.deliveryFee + ' ج.م' : 'حدد موقعك'}</span>
+        <span>التوصيل${chk.dist != null ? ' (' + chk.dist.toFixed(1) + ' كم تقريبا)' : ''}</span>
+      </div>` : ''}
       <div style="border-top:1px dashed var(--border); margin-top:6px; padding-top:7px; display:flex; justify-content:space-between; align-items:center; font-weight:800; font-size:16px; color:#FFF;">
         <span style="color:var(--accent-bright);">${totals.grandTotal} ج.م</span>
-        <span>الإجمالي شامل الضريبة</span>
+        <span>الإجمالي</span>
       </div>
     </div>
+    <div id="chkErr" style="color:#FCA5A5; font-size:13px; margin-top:8px; display:none;"></div>
     <button class="whatsapp-btn" onclick="sendOrderToWhatsApp()">
       <span>تأكيد الطلب وإرسال واتساب</span>
     </button>
     <button class="secondary-btn" onclick="clearCart()">تفريغ السلة</button>
   `;
 }
+
+function chkSet(k, v, rerender) {
+  chk[k] = v;
+  if (k === 'type' && v !== 'دليفري') { /* keep location for later */ }
+  if (rerender) renderCart();
+  else if (k === 'phone' || k === 'addr') { const e = document.getElementById('chkErr'); if (e) e.style.display = 'none'; }
+}
+
+function shareLocation() {
+  if (!navigator.geolocation) { chk.locMsg = 'المتصفح لا يدعم تحديد الموقع'; renderCart(); return; }
+  chk.locBusy = true; chk.locMsg = ''; renderCart();
+  navigator.geolocation.getCurrentPosition(pos => {
+    chk.lat = pos.coords.latitude; chk.lng = pos.coords.longitude;
+    const c = BFC_CFG.cafe;
+    chk.dist = Number((distanceKm(c.lat, c.lng, chk.lat, chk.lng) * BFC_CFG.roadFactor).toFixed(2));
+    chk.locBusy = false; chk.locMsg = ''; renderCart();
+  }, err => {
+    chk.locBusy = false;
+    chk.locMsg = err && err.code === 1 ? 'لازم تسمح بالوصول للموقع من إعدادات المتصفح عشان نحسب التوصيل' : 'تعذر تحديد الموقع، جرب تاني';
+    renderCart();
+  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+}
+
+function showChkErr(m) { const e = document.getElementById('chkErr'); if (e) { e.textContent = m; e.style.display = 'block'; } }
 
 const SUPABASE_URL = 'https://yoevsherkkdzhmqzpnyq.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_mDxKqh--ZIo3F_4p-xuWMg_B_Ac1h2O';
@@ -2165,14 +2210,26 @@ function saveOrderToSupabase(order) {
 
 function sendOrderToWhatsApp() {
   if (!cart.length) return;
-  const orderType = (document.getElementById('orderTypeInput')?.value || 'داخل الكافيه');
-  const customerInfo = (document.getElementById('customerInfoInput')?.value || '').trim();
-  const generalNotes = (document.getElementById('orderNotesInput')?.value || '').trim();
+  const orderType = chk.type;
   const totals = calculateCartTotals();
+  const customerInfo = (chk.name || '').trim();
+  const generalNotes = (chk.notes || '').trim();
+  const phone = (chk.phone || '').trim(), addr = (chk.addr || '').trim();
+  if (totals.isDelivery) {
+    if (!/^[0-9٠-٩+\s-]{8,16}$/.test(phone)) return showChkErr('اكتب رقم موبايل صحيح');
+    if (addr.length < 5) return showChkErr('اكتب تفاصيل العنوان');
+    if (chk.lat == null || chk.dist == null) return showChkErr('لازم تشارك موقعك عشان نحسب التوصيل');
+  }
+  const mapLink = totals.isDelivery ? `https://maps.google.com/?q=${chk.lat},${chk.lng}` : '';
 
   let msg = `*طلب جديد - BFC*%0A`;
   msg += `النوع: ${orderType}%0A`;
-  if (customerInfo) msg += `البيانات: ${customerInfo}%0A`;
+  if (customerInfo) msg += `الاسم: ${customerInfo}%0A`;
+  if (totals.isDelivery) {
+    msg += `الموبايل: ${phone}%0A`;
+    msg += `العنوان: ${addr}%0A`;
+    msg += `الموقع: ${mapLink}%0A`;
+  }
   msg += `------------------------%0A`;
 
   cart.forEach((c, i) => {
@@ -2184,11 +2241,11 @@ function sendOrderToWhatsApp() {
 
   msg += `------------------------%0A`;
   if (generalNotes) msg += `ملاحظات الأوردر: ${generalNotes}%0A`;
-  msg += `المجموع (غير شامل الضريبة): ${totals.subtotal} ج.م%0A`;
-  if (totals.tax5 > 0) msg += `ضريبة المشروبات والمأكولات (5%): ${totals.tax5} ج.م%0A`;
-  if (totals.tax3 > 0) msg += `ضريبة قسم البن (3%): ${totals.tax3} ج.م%0A`;
-  msg += `قيمة الضريبة: ${totals.totalTax} ج.م%0A`;
-  msg += `*الإجمالي شامل الضريبة: ${totals.grandTotal} ج.م*`;
+  msg += `الأصناف: ${totals.subtotal} ج.م%0A`;
+  msg += `رسوم الطلب (${BFC_CFG.feePct}%): ${totals.orderFee} ج.م%0A`;
+  if (totals.isDelivery) msg += `التوصيل (${chk.dist.toFixed(1)} كم): ${totals.deliveryFee} ج.م%0A`;
+  msg += `*الإجمالي: ${totals.grandTotal} ج.م*`;
+  msg = msg.replace(/#/g, '%23').replace(/&/g, '%26');
 
   saveOrderToSupabase({
     order_type: orderType,
@@ -2196,12 +2253,20 @@ function sendOrderToWhatsApp() {
     notes: generalNotes,
     items: cart.map(c => ({ name: c.name, size: c.sizeLabel, qty: c.qty, price: c.price, note: c.note || '' })),
     subtotal: totals.subtotal,
-    tax: totals.totalTax,
-    total: totals.grandTotal
+    tax: 0,
+    order_fee: totals.orderFee,
+    delivery_fee: totals.deliveryFee,
+    total: totals.grandTotal,
+    phone: totals.isDelivery ? phone : null,
+    address: totals.isDelivery ? addr : null,
+    lat: totals.isDelivery ? chk.lat : null,
+    lng: totals.isDelivery ? chk.lng : null,
+    distance_km: totals.isDelivery ? chk.dist : null
   });
   const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`;
   window.open(url, '_blank');
 
+  chk.notes = '';
   clearCart();
   closeModal('cartModal');
   showToast('تم إرسال الأوردر وتفريغ السلة');
@@ -2276,6 +2341,7 @@ renderFeatured();
 renderMenu();
 updateCartBadges();
 loadMenuFromDb();
+loadSettingsFromDb();
 
 // ================= 10 CUSTOM PHOTO SLOTS ("صورتك") + AI ENHANCE ON DOWNLOAD =================
 const TOTAL_PHOTO_SLOTS = 10;

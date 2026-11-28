@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>BFC - الأرشيف والتقارير</title>
+<meta name="theme-color" content="#d97706">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#f4efe9;color:#2b1d14}
+header{background:#3b2314;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+h1{font-size:18px;margin:0}main{max-width:900px;margin:0 auto;padding:14px}
+a.btn,button{background:#3b2314;color:#fff;border:0;border-radius:8px;padding:9px 14px;font-size:14px;cursor:pointer;margin:2px;text-decoration:none;display:inline-block}
+button.on{background:#d97706}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.muted{color:#777;font-size:13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi{background:#faf5ee;border-radius:10px;padding:10px}.kpi b{display:block;font-size:20px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px 4px;border-bottom:1px solid #eee;text-align:right}
+.row{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+ul{margin:6px 0;padding-right:20px}
+</style>
+</head>
+<body>
+<header><h1>الأرشيف والتقارير</h1><a class="btn" href="admin.html" style="background:#8a6a4f">رجوع للأوردرات</a></header>
+<main>
+<div id="msg" class="card muted">جاري التحميل...</div>
+<div id="app" style="display:none">
+  <div class="card">
+    <button data-p="day" class="on">يومي</button><button data-p="week">أسبوعي</button><button data-p="month">شهري</button>
+    <button id="reload" style="background:#8a6a4f">تحديث</button>
+  </div>
+  <div class="card"><div class="muted" id="curLabel"></div><div class="grid" id="kpis"></div><div id="split" class="muted" style="margin-top:8px"></div></div>
+  <div class="card"><b>حسب الفترة</b><table><thead><tr><th>الفترة</th><th>أوردرات</th><th>الأصناف</th><th>رسوم الطلب</th><th>التوصيل</th><th>الإجمالي</th></tr></thead><tbody id="periods"></tbody></table></div>
+  <div class="card"><b>الأوردرات المكتملة</b><div id="orders"></div></div>
+</div>
+</main>
+<script>
+const URL_='https://yoevsherkkdzhmqzpnyq.supabase.co';
+const KEY='sb_publishable_mDxKqh--ZIo3F_4p-xuWMg_B_Ac1h2O';
+const $=id=>document.getElementById(id);
+let session=null, orders=[], split=null, P='day';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+const n2=v=>(Math.round(Number(v||0)*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
+async function api(path){
+  const r=await fetch(URL_+path,{headers:{apikey:KEY,Authorization:'Bearer '+session.access_token}});
+  if(!r.ok) throw new Error(await r.text()); return r.json();
+}
+async function refreshToken(){
+  const r=await fetch(URL_+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:session.refresh_token})});
+  if(!r.ok) throw new Error('expired'); session=await r.json(); localStorage.setItem('bfc_admin_session',JSON.stringify(session));
+}
+async function call(p){ try{return await api(p);}catch(e){ await refreshToken(); return await api(p);} }
+function keyOf(d,p){
+  const x=new Date(d.getTime()+2*3600*1000); // Cairo approx (UTC+2)
+  const iso=x.toISOString().slice(0,10);
+  if(p==='day') return iso;
+  if(p==='month') return iso.slice(0,7);
+  const dt=new Date(iso+'T00:00:00Z'); const back=(dt.getUTCDay()+1)%7; // week starts Saturday
+  dt.setUTCDate(dt.getUTCDate()-back); return 'أسبوع '+dt.toISOString().slice(0,10);
+}
+function sum(list){ const t={n:list.length,sub:0,fee:0,del:0,total:0}; list.forEach(o=>{t.sub+=Number(o.subtotal||0);t.fee+=Number(o.order_fee||0);t.del+=Number(o.delivery_fee||0);t.total+=Number(o.total||0);}); return t; }
+function render(){
+  document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===P));
+  const groups={}; orders.forEach(o=>{const k=keyOf(new Date(o.created_at),P);(groups[k]=groups[k]||[]).push(o);});
+  const keys=Object.keys(groups).sort().reverse();
+  const cur=keys[0]; const t=sum(groups[cur]||[]);
+  $('curLabel').textContent='أحدث فترة: '+(cur||'-');
+  $('kpis').innerHTML=[['عدد الأوردرات',t.n],['إيراد الأصناف (ج.م)',n2(t.sub)],['إجمالي رسوم الطلب (ج.م)',n2(t.fee)],['إجمالي التوصيل (ج.م)',n2(t.del)],['إجمالي المحصّل (ج.م)',n2(t.total)]].map(x=>'<div class="kpi"><span class="muted">'+x[0]+'</span><b>'+x[1]+'</b></div>').join('');
+  if(split!=null){ const mine=t.fee*split/100; $('split').textContent='نسبتك '+split+'% من رسوم الطلب = '+n2(mine)+' ج.م | الفريق: '+n2(t.fee-mine)+' ج.م | الصافي للمحل (الأصناف): '+n2(t.sub)+' ج.م'; }
+  else $('split').textContent='نسبة تقسيم رسوم الطلب لسه متحددتش (حددها من الإعدادات في صفحة الإدارة). الصافي للمحل (الأصناف): '+n2(t.sub)+' ج.م';
+  $('periods').innerHTML=keys.map(k=>{const s=sum(groups[k]);return '<tr><td>'+esc(k)+'</td><td>'+s.n+'</td><td>'+n2(s.sub)+'</td><td>'+n2(s.fee)+'</td><td>'+n2(s.del)+'</td><td><b>'+n2(s.total)+'</b></td></tr>';}).join('')||'<tr><td colspan="6" class="muted">مفيش أوردرات مكتملة لسه</td></tr>';
+  $('orders').innerHTML=orders.slice(0,100).map(o=>'<div style="padding:8px 0;border-bottom:1px solid #eee"><div class="row"><b>#'+o.id+' - '+esc(o.order_type)+'</b><span class="muted">'+new Date(o.created_at).toLocaleString('ar-EG')+'</span></div>'
+    +(o.customer_info?'<div>'+esc(o.customer_info)+'</div>':'')+(o.phone?'<div>📞 '+esc(o.phone)+'</div>':'')+(o.address?'<div>🏠 '+esc(o.address)+'</div>':'')
+    +'<ul>'+(o.items||[]).map(i=>'<li>'+esc(i.name)+' ('+esc(i.size)+') × '+esc(i.qty)+'</li>').join('')+'</ul>'
+    +'<div class="muted">الأصناف '+n2(o.subtotal)+' | رسوم الطلب '+n2(o.order_fee)+' | التوصيل '+n2(o.delivery_fee)+'</div><b>الإجمالي: '+n2(o.total)+' ج.م</b></div>').join('')||'<div class="muted">لا يوجد</div>';
+}
+async function load(){
+  try{
+    const s=localStorage.getItem('bfc_admin_session'); if(!s) throw new Error('login'); session=JSON.parse(s);
+    orders=await call('/rest/v1/site_orders?select=*&status=eq.done&order=created_at.desc&limit=2000');
+    try{ const st=await call('/rest/v1/bfc_settings?select=value&key=eq.commission_split'); split=(st[0]&&st[0].value&&st[0].value.owner_pct!=null)?Number(st[0].value.owner_pct):null; }catch(e){}
+    $('msg').style.display='none'; $('app').style.display='block'; render();
+  }catch(e){ $('msg').innerHTML='سجل دخولك من <a href="admin.html">صفحة الإدارة</a> الأول وبعدين ارجع هنا.'; }
+}
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{P=b.dataset.p;render();});
+$('reload').onclick=load; load();
+</script>
+</body>
+</html>

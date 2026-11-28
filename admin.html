@@ -57,14 +57,25 @@ body{padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left)
   <button id="loginBtn">دخول</button> <span id="loginErr" class="err"></span>
 </div>
 <div id="app" style="display:none">
-  <div class="top"><button id="tabOrders" class="on">الأوردرات</button><button id="tabMenu">المنيو</button></div>
+  <div class="top"><button id="tabOrders" class="on">الأوردرات</button><button id="tabMenu">المنيو</button><button id="tabSet">الإعدادات</button></div>
   <div id="ordersView">
   <div class="tabs card">
-    <button data-f="all" class="on">الكل</button><button data-f="new">جديد</button><button data-f="preparing">قيد التحضير</button><button data-f="done">خلص</button><button data-f="canceled">ملغي</button>
+    <button data-f="all" class="on">الكل</button><button data-f="new">جديد</button><button data-f="preparing">قيد التحضير</button><button data-f="canceled">ملغي</button><a href="archive.html" style="display:inline-block;background:#16a34a;color:#fff;border-radius:8px;padding:9px 14px;font-size:14px;text-decoration:none;margin:2px">الأرشيف والتقارير</a>
     <button id="refresh" class="alt">تحديث</button>
     <div id="summary" class="muted" style="margin-top:8px"></div>
   </div>
   <div id="list"></div>
+  </div>
+  <div id="setView" style="display:none">
+    <div class="card">
+      <h3 style="margin-top:0">رسوم الطلب والتوصيل</h3>
+      <label>رسوم الطلب % (على كل الأصناف)</label><input id="sFee" type="number" step="0.1" min="0">
+      <label>معامل الطريق (المسافة الفعلية = المسافة المستقيمة × الرقم ده)</label><input id="sRoad" type="number" step="0.05" min="1">
+      <label>شرائح التوصيل (لحد كام كم / السعر ج.م). الشريحة الأخيرة = أي مسافة أكبر</label>
+      <div id="sTiers"></div>
+      <label>نسبتك أنت من رسوم الطلب % (اتركها فاضية لحد ما تتفقوا)</label><input id="sSplit" type="number" step="1" min="0" max="100">
+      <button id="sSave">حفظ الإعدادات</button> <span id="sMsg" class="muted"></span>
+    </div>
   </div>
   <div id="menuView" style="display:none">
     <div class="card">
@@ -80,7 +91,7 @@ body{padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left)
   <label>الاسم</label><input id="fName">
   <label>الوصف</label><textarea id="fDesc" rows="2"></textarea>
   <label>القسم</label><select id="fCat"></select>
-  <label>الأحجام والأسعار (ج.م، بدون ضريبة)</label>
+  <label>الأحجام والأسعار (ج.م)</label>
   <div id="fSizes"></div><button type="button" class="alt" id="addSize">+ حجم</button>
   <div class="chk"><label><input type="checkbox" id="fAvail"> متاح</label><label><input type="checkbox" id="fFeat"> ترشيحاتنا</label><label><input type="checkbox" id="fNew"> جديد</label></div>
   <label>الترتيب (رقم أصغر = أول)</label><input id="fSort" type="number">
@@ -140,7 +151,7 @@ function bfcCheckNew(){
   }
 }
 function render(){
-  const list = orders.filter(o=>filter==='all'||o.status===filter);
+  const list = orders.filter(o=>filter==='all'?o.status!=='done':o.status===filter);
   const today = new Date().toDateString();
   const t = orders.filter(o=>new Date(o.created_at).toDateString()===today && o.status!=='canceled');
   $('summary').textContent = 'أوردرات النهارده: '+t.length+' | إجمالي: '+t.reduce((a,o)=>a+Number(o.total||0),0).toFixed(2)+' ج.م';
@@ -148,8 +159,12 @@ function render(){
     <div class="card"><div class="row"><b>#${o.id} - ${esc(o.order_type)}</b><span class="badge ${esc(o.status)}">${esc(LABEL[o.status]||o.status)}</span></div>
     <div class="muted">${new Date(o.created_at).toLocaleString('ar-EG')}</div>
     ${o.customer_info?'<div>البيانات: '+esc(o.customer_info)+'</div>':''}
+    ${o.phone?'<div>📞 <a href="tel:'+esc(o.phone)+'">'+esc(o.phone)+'</a></div>':''}
+    ${o.address?'<div>🏠 '+esc(o.address)+'</div>':''}
+    ${(o.lat!=null&&o.lng!=null)?'<div><a href="https://maps.google.com/?q='+Number(o.lat)+','+Number(o.lng)+'" target="_blank" rel="noopener">📍 افتح الموقع على الخريطة</a>'+(o.distance_km!=null?' <span class="muted">('+esc(o.distance_km)+' كم)</span>':'')+'</div>':''}
     <ul>${(o.items||[]).map(i=>'<li>'+esc(i.name)+' ('+esc(i.size)+') × '+esc(i.qty)+' = '+esc(i.price*i.qty)+' ج.م'+(i.note?' - '+esc(i.note):'')+'</li>').join('')}</ul>
     ${o.notes?'<div>ملاحظات: '+esc(o.notes)+'</div>':''}
+    ${Number(o.order_fee)>0||Number(o.delivery_fee)>0?'<div class="muted">رسوم الطلب: '+esc(o.order_fee||0)+' | التوصيل: '+esc(o.delivery_fee||0)+'</div>':''}
     <div><b>الإجمالي: ${esc(o.total)} ج.م</b></div>
     <div><button data-id="${o.id}" data-s="preparing">قيد التحضير</button><button data-id="${o.id}" data-s="done">خلص</button><button class="alt" data-id="${o.id}" data-s="canceled">إلغاء</button><button class="del" data-id="${o.id}" data-del="1">مسح</button></div></div>`).join('') : '<div class="card muted">مفيش أوردرات</div>';
 }
@@ -160,6 +175,28 @@ function logout(){ session=null; localStorage.removeItem('bfc_admin_session'); c
 $('loginBtn').onclick=login; $('pass').onkeydown=e=>{if(e.key==='Enter')login();}; $('logout').onclick=logout; $('refresh').onclick=load;
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button[data-f]'); if(!b)return; filter=b.dataset.f; document.querySelectorAll('.tabs button[data-f]').forEach(x=>x.classList.toggle('on',x===b)); render();};
 $('list').onclick=e=>{const b=e.target.closest('button[data-id]'); if(!b)return; b.dataset.del?del(b.dataset.id):setStatus(b.dataset.id,b.dataset.s);};
+
+// ===== settings =====
+let SET={};
+function tierRow(u,fee,last){ const d=document.createElement('div'); d.className='sz'; d.innerHTML=(last?'<span style="min-width:90px;align-self:center">أكبر من ذلك</span><input type="hidden" class="tu" value="">':'<input class="tu" type="number" step="0.5" placeholder="لحد كم كم" value="'+esc(u==null?'':u)+'">')+'<input class="tf" type="number" step="1" placeholder="السعر ج.م" value="'+esc(fee==null?'':fee)+'">'; $('sTiers').appendChild(d); }
+async function loadSettings(){
+  const rows=await call('/rest/v1/bfc_settings?select=key,value'); SET={}; rows.forEach(r=>SET[r.key]=r.value);
+  $('sFee').value=SET.order_fee_pct; $('sRoad').value=SET.road_factor; $('sSplit').value=(SET.commission_split&&SET.commission_split.owner_pct!=null)?SET.commission_split.owner_pct:'';
+  $('sTiers').innerHTML=''; const t=(SET.delivery_tiers||[]).slice(); t.forEach((x,i)=>tierRow(x.upto_km,x.fee,x.upto_km==null));
+}
+async function saveSettings(){
+  $('sMsg').textContent='';
+  try{
+    const rows=[...$('sTiers').children]; const tiers=rows.map((d,i)=>{const u=d.querySelector('.tu').value, f=Number(d.querySelector('.tf').value); return {upto_km: i===rows.length-1?null:Number(u), fee:f};});
+    if(tiers.some(x=>isNaN(x.fee)||(x.upto_km!==null&&(isNaN(x.upto_km)||x.upto_km<=0)))) throw new Error('راجع أرقام الشرائح');
+    const sp=$('sSplit').value.trim();
+    const up=[{key:'order_fee_pct',value:Number($('sFee').value)},{key:'road_factor',value:Number($('sRoad').value)||1.3},{key:'delivery_tiers',value:tiers},{key:'commission_split',value:{owner_pct:sp===''?null:Number(sp)}}].map(x=>Object.assign(x,{updated_at:new Date().toISOString()}));
+    if(isNaN(up[0].value)||up[0].value<0) throw new Error('رسوم الطلب غير صحيحة');
+    await call('/rest/v1/bfc_settings?on_conflict=key',{method:'POST',body:JSON.stringify(up),headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});
+    $('sMsg').textContent='تم الحفظ ✅';
+  }catch(e){ $('sMsg').textContent=e.message&&e.message.length<80?e.message:'حصل خطأ'; }
+}
+$('sSave').onclick=saveSettings;
 
 // ===== menu management =====
 let cats=[], items=[], editing=null;
@@ -234,8 +271,8 @@ async function addCat(){
   if(!id||!label){ $('catErr').textContent='اكتب كود إنجليزي واسم'; return; }
   try{ await call('/rest/v1/bfc_categories',{method:'POST',body:JSON.stringify({id,label,icon:$('nCatIcon').value,sort:cats.length}),headers:{Prefer:'return=minimal'}}); $('nCatId').value=''; $('nCatLabel').value=''; await loadMenu(); renderCats(); }catch(e){ $('catErr').textContent='الكود ده مستخدم أو حصل خطأ'; }
 }
-function showTab(t){ $('ordersView').style.display=t==='orders'?'block':'none'; $('menuView').style.display=t==='menu'?'block':'none'; $('tabOrders').classList.toggle('on',t==='orders'); $('tabMenu').classList.toggle('on',t==='menu'); if(t==='menu') loadMenu().catch(()=>{ $('menuMsg').textContent='تعذر تحميل المنيو'; }); }
-$('tabOrders').onclick=()=>showTab('orders'); $('tabMenu').onclick=()=>showTab('menu');
+function showTab(t){ $('setView').style.display=t==='set'?'block':'none'; $('tabSet').classList.toggle('on',t==='set'); if(t==='set') loadSettings(); $('ordersView').style.display=t==='orders'?'block':'none'; $('menuView').style.display=t==='menu'?'block':'none'; $('tabOrders').classList.toggle('on',t==='orders'); $('tabMenu').classList.toggle('on',t==='menu'); if(t==='menu') loadMenu().catch(()=>{ $('menuMsg').textContent='تعذر تحميل المنيو'; }); }
+$('tabSet').onclick=()=>showTab('set'); $('tabOrders').onclick=()=>showTab('orders'); $('tabMenu').onclick=()=>showTab('menu');
 $('addItemBtn').onclick=()=>openItem(null); $('catsBtn').onclick=()=>{renderCats();$('catModal').classList.add('open');};
 $('closeItem').onclick=()=>$('itemModal').classList.remove('open'); $('closeCat').onclick=()=>$('catModal').classList.remove('open');
 $('saveItem').onclick=saveItem; $('delItem').onclick=delItem; $('addSize').onclick=()=>sizeRow('',''); $('fImg').oninput=prev;
