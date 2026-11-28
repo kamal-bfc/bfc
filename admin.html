@@ -21,7 +21,7 @@ ul{margin:8px 0;padding-right:20px}.muted{color:#777;font-size:13px}.err{color:#
 select,textarea{width:100%;padding:10px;margin:6px 0 12px;border:1px solid #ccc;border-radius:8px;font-size:16px;font-family:inherit}
 .top{display:flex;gap:6px;margin-bottom:12px}.top button{flex:1;background:#8a6a4f;padding:12px}
 .item{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #eee}
-.item img,.item .ph{width:48px;height:48px;border-radius:8px;object-fit:cover;background:#eee;flex-shrink:0}
+.item img,.item .ph{width:48px;height:48px;border-radius:8px;object-fit:contain;background:#eee;flex-shrink:0}
 .item .info{flex:1;min-width:0}.item .nm{font-weight:bold}.off{opacity:.55}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:9;padding:10px}
 .modal.open{display:flex}.sheet{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:520px;max-height:92vh;overflow:auto}
@@ -67,6 +67,7 @@ select,textarea{width:100%;padding:10px;margin:6px 0 12px;border:1px solid #ccc;
   <div class="chk"><label><input type="checkbox" id="fAvail"> متاح</label><label><input type="checkbox" id="fFeat"> ترشيحاتنا</label><label><input type="checkbox" id="fNew"> جديد</label></div>
   <label>الترتيب (رقم أصغر = أول)</label><input id="fSort" type="number">
   <label>صورة الصنف: ارفع ملف</label><input id="fFile" type="file" accept="image/*">
+  <div class="chk"><label><input type="checkbox" id="fCut"> قص خلفية الصورة (المنتج بس، PNG شفاف)</label></div>
   <label>أو رابط صورة</label><input id="fImg" placeholder="https://...">
   <img id="fPrev" class="preview"><div id="fErr" class="err"></div>
   <div class="row"><button id="saveItem">حفظ</button><button id="delItem" class="del">مسح</button><button id="closeItem" class="alt">إغلاق</button></div>
@@ -158,10 +159,14 @@ function openItem(id){
 }
 function prev(){ const v=$('fImg').value.trim(); $('fPrev').style.display=v?'block':'none'; if(v)$('fPrev').src=v; }
 function slug(n){ return 'item-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
-function resizeImg(file){ return new Promise((res,rej)=>{ const img=new Image(); img.onload=()=>{ const m=1000, r=Math.min(1,m/Math.max(img.width,img.height)); const c=document.createElement('canvas'); c.width=Math.round(img.width*r); c.height=Math.round(img.height*r); c.getContext('2d').drawImage(img,0,0,c.width,c.height); c.toBlob(b=>b?res(b):rej(new Error('img')),'image/jpeg',0.85); }; img.onerror=()=>rej(new Error('img')); img.src=URL.createObjectURL(file); }); }
+function resizeImg(file,png){ return new Promise((res,rej)=>{ const img=new Image(); img.onload=()=>{ const m=1000, r=Math.min(1,m/Math.max(img.width,img.height)); const c=document.createElement('canvas'); c.width=Math.round(img.width*r); c.height=Math.round(img.height*r); c.getContext('2d').drawImage(img,0,0,c.width,c.height); c.toBlob(b=>b?res(b):rej(new Error('img')),png?'image/png':'image/jpeg',png?undefined:0.85); }; img.onerror=()=>rej(new Error('img')); img.src=URL.createObjectURL(file); }); }
+let _bgMod=null;
+async function cutout(file){ if(!_bgMod) _bgMod=await import('https://esm.sh/@imgly/background-removal@1.5.5'); return await _bgMod.removeBackground(file); }
 async function uploadImg(file){
-  const blob=await resizeImg(file); const name='img-'+Date.now()+'-'+Math.random().toString(36).slice(2,6)+'.jpg';
-  const doUp=()=>fetch(URL_+'/storage/v1/object/menu-images/'+name,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'image/jpeg'},body:blob});
+  let png=false, src=file;
+  if($('fCut') && $('fCut').checked){ $('fErr').textContent='جاري قص الخلفية... (أول مرة بتاخد وقت)'; try{ src=await cutout(file); png=true; $('fErr').textContent=''; }catch(e){ $('fErr').textContent='تعذر قص الخلفية، هترفع الصورة زي ما هي'; } }
+  const blob=await resizeImg(src,png); const ext=png?'png':'jpg'; const name='img-'+Date.now()+'-'+Math.random().toString(36).slice(2,6)+'.'+ext;
+  const doUp=()=>fetch(URL_+'/storage/v1/object/menu-images/'+name,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':png?'image/png':'image/jpeg'},body:blob});
   let r=await doUp(); if(r.status===401||r.status===400){ await refreshToken(); r=await doUp(); }
   if(!r.ok) throw new Error('فشل رفع الصورة'); return URL_+'/storage/v1/object/public/menu-images/'+name;
 }
