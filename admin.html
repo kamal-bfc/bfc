@@ -57,7 +57,7 @@ body{padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left)
   <button id="loginBtn">دخول</button> <span id="loginErr" class="err"></span>
 </div>
 <div id="app" style="display:none">
-  <div class="top"><button id="tabOrders" class="on">الأوردرات</button><button id="tabMenu">المنيو</button><button id="tabSet">الإعدادات</button></div>
+  <div class="top"><button id="tabOrders" class="on">الأوردرات</button><button id="tabMenu">المنيو</button><button id="tabPts">النقط</button><button id="tabSet">الإعدادات</button></div>
   <div id="ordersView">
   <div class="tabs card">
     <button data-f="all" class="on">الكل</button><button data-f="new">جديد</button><button data-f="preparing">قيد التحضير</button><button data-f="canceled">ملغي</button><a href="archive.html" style="display:inline-block;background:#16a34a;color:#fff;border-radius:8px;padding:9px 14px;font-size:14px;text-decoration:none;margin:2px">الأرشيف والتقارير</a>
@@ -65,6 +65,32 @@ body{padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left)
     <div id="summary" class="muted" style="margin-top:8px"></div>
   </div>
   <div id="list"></div>
+  </div>
+  <div id="ptsView" style="display:none">
+    <div class="card">
+      <h3 style="margin-top:0">رصيد زبون</h3>
+      <input id="pPhone" type="tel" inputmode="tel" placeholder="رقم موبايل الزبون 01xxxxxxxxx">
+      <button id="pFind">عرض الرصيد</button> <span id="pMsg" class="muted"></span>
+      <div id="pInfo" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">المكافآت</h3>
+      <div id="rwList"></div>
+      <div class="sz"><input id="rwName" placeholder="اسم المكافأة (مثال: إسبريسو مجاني)"><input id="rwPts" type="number" min="1" placeholder="نقط" style="max-width:100px"><button id="rwAdd">+</button></div>
+      <div id="rwMsg" class="muted"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">إعدادات النقط</h3>
+      <div class="chk"><label><input type="checkbox" id="ptOn"> النقط شغالة</label></div>
+      <label>كام نقطة على كل 1 ج.م من الأصناف (مثال: 1)</label><input id="ptRate" type="number" step="0.01" min="0">
+      <label>نقط هدية على أول أوردر خالص للزبون (0 = من غير هدية)</label><input id="ptBonus" type="number" step="1" min="0">
+      <div class="muted" style="margin:6px 0">النقط بتتحسب على قيمة الأصناف بس (من غير رسوم الطلب والتوصيل)، وبتتضاف لما تعمل الأوردر "خلص". مضاعفة نقط صنف معين من تعديل الصنف في المنيو.</div>
+      <button id="ptSave">حفظ</button> <span id="ptMsg" class="muted"></span>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">كل الزبائن</h3>
+      <div id="pCust" class="muted">...</div>
+    </div>
   </div>
   <div id="setView" style="display:none">
     <div class="card">
@@ -95,6 +121,7 @@ body{padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left)
   <div id="fSizes"></div><button type="button" class="alt" id="addSize">+ حجم</button>
   <div class="chk"><label><input type="checkbox" id="fAvail"> متاح</label><label><input type="checkbox" id="fFeat"> ترشيحاتنا</label><label><input type="checkbox" id="fNew"> جديد</label></div>
   <label>الترتيب (رقم أصغر = أول)</label><input id="fSort" type="number">
+  <label>مضاعف النقط (1 = عادي، 2 = ضعف النقط)</label><input id="fPm" type="number" step="0.1" min="0">
   <label>صورة الصنف: ارفع ملف</label><input id="fFile" type="file" accept="image/*">
   <div class="chk"><label><input type="checkbox" id="fCut"> قص خلفية الصورة (المنتج بس، PNG شفاف)</label></div>
   <label>أو رابط صورة</label><input id="fImg" placeholder="https://...">
@@ -223,7 +250,7 @@ function openItem(id){
   $('itemTitle').textContent=editing?'تعديل صنف':'صنف جديد';
   $('fName').value=i.name; $('fDesc').value=i.descr; $('fCat').innerHTML=cats.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===i.category_id?' selected':'')+'>'+esc(c.label)+'</option>').join('');
   $('fSizes').innerHTML=''; (i.sizes.length?i.sizes:[{label:'كوب',price:''}]).forEach(z=>sizeRow(z.label,z.price));
-  $('fAvail').checked=i.available; $('fFeat').checked=i.featured; $('fNew').checked=i.is_new; $('fSort').value=i.sort; $('fImg').value=i.image_url; $('fFile').value='';
+  $('fAvail').checked=i.available; $('fFeat').checked=i.featured; $('fNew').checked=i.is_new; $('fSort').value=i.sort; $('fPm').value=(i.points_mult==null?1:i.points_mult); $('fImg').value=i.image_url; $('fFile').value='';
   prev(); $('delItem').style.display=editing?'inline-block':'none'; $('itemModal').classList.add('open');
 }
 function prev(){ const v=$('fImg').value.trim(); $('fPrev').style.display=v?'block':'none'; if(v)$('fPrev').src=v; }
@@ -246,7 +273,7 @@ async function saveItem(){
     const sizes=[...$('fSizes').children].map(d=>{const [a,b]=d.querySelectorAll('input'); return {label:a.value.trim()||'كوب',price:Number(b.value)};}).filter(z=>z.price>0||z.price===0&&false);
     if(!$('fName').value.trim()) throw new Error('اكتب اسم الصنف'); if(!sizes.length) throw new Error('اكتب سعر واحد على الأقل'); if(!$('fCat').value) throw new Error('اختار قسم');
     let img=$('fImg').value.trim(); const f=$('fFile').files[0]; if(f) img=await uploadImg(f);
-    const row={name:$('fName').value.trim(),descr:$('fDesc').value.trim(),category_id:$('fCat').value,sizes,available:$('fAvail').checked,featured:$('fFeat').checked,is_new:$('fNew').checked,sort:Number($('fSort').value)||0,image_url:img,updated_at:new Date().toISOString()};
+    const row={name:$('fName').value.trim(),descr:$('fDesc').value.trim(),category_id:$('fCat').value,sizes,available:$('fAvail').checked,featured:$('fFeat').checked,is_new:$('fNew').checked,sort:Number($('fSort').value)||0,points_mult:($('fPm').value===''?1:Math.max(0,Number($('fPm').value))),image_url:img,updated_at:new Date().toISOString()};
     if(editing) await call('/rest/v1/bfc_items?id=eq.'+encodeURIComponent(editing.id),{method:'PATCH',body:JSON.stringify(row),headers:{Prefer:'return=minimal'}});
     else await call('/rest/v1/bfc_items',{method:'POST',body:JSON.stringify(Object.assign({id:slug()},row)),headers:{Prefer:'return=minimal'}});
     $('itemModal').classList.remove('open'); await loadMenu();
@@ -271,8 +298,8 @@ async function addCat(){
   if(!id||!label){ $('catErr').textContent='اكتب كود إنجليزي واسم'; return; }
   try{ await call('/rest/v1/bfc_categories',{method:'POST',body:JSON.stringify({id,label,icon:$('nCatIcon').value,sort:cats.length}),headers:{Prefer:'return=minimal'}}); $('nCatId').value=''; $('nCatLabel').value=''; await loadMenu(); renderCats(); }catch(e){ $('catErr').textContent='الكود ده مستخدم أو حصل خطأ'; }
 }
-function showTab(t){ $('setView').style.display=t==='set'?'block':'none'; $('tabSet').classList.toggle('on',t==='set'); if(t==='set') loadSettings(); $('ordersView').style.display=t==='orders'?'block':'none'; $('menuView').style.display=t==='menu'?'block':'none'; $('tabOrders').classList.toggle('on',t==='orders'); $('tabMenu').classList.toggle('on',t==='menu'); if(t==='menu') loadMenu().catch(()=>{ $('menuMsg').textContent='تعذر تحميل المنيو'; }); }
-$('tabSet').onclick=()=>showTab('set'); $('tabOrders').onclick=()=>showTab('orders'); $('tabMenu').onclick=()=>showTab('menu');
+function showTab(t){ const V={orders:'ordersView',menu:'menuView',pts:'ptsView',set:'setView'}, B={orders:'tabOrders',menu:'tabMenu',pts:'tabPts',set:'tabSet'}; for(const k in V){ $(V[k]).style.display=k===t?'block':'none'; $(B[k]).classList.toggle('on',k===t); } if(t==='set') loadSettings(); if(t==='menu') loadMenu().catch(()=>{ $('menuMsg').textContent='تعذر تحميل المنيو'; }); if(t==='pts') loadPts(); }
+$('tabSet').onclick=()=>showTab('set'); $('tabPts').onclick=()=>showTab('pts'); $('tabOrders').onclick=()=>showTab('orders'); $('tabMenu').onclick=()=>showTab('menu');
 $('addItemBtn').onclick=()=>openItem(null); $('catsBtn').onclick=()=>{renderCats();$('catModal').classList.add('open');};
 $('closeItem').onclick=()=>$('itemModal').classList.remove('open'); $('closeCat').onclick=()=>$('catModal').classList.remove('open');
 $('saveItem').onclick=saveItem; $('delItem').onclick=delItem; $('addSize').onclick=()=>sizeRow('',''); $('fImg').oninput=prev;
@@ -312,6 +339,73 @@ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=
 document.getElementById('bfcIGo').onclick=function(){b.style.display='none';if(dp){dp.prompt();dp=null;}};
 document.getElementById('bfcIX').onclick=function(){b.style.display='none';};
 window.addEventListener('appinstalled',function(){b.style.display='none';});})();
+
+// ===== loyalty points =====
+let RW=[], curPhone=null;
+function normPhone(p){ let d=String(p||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g,''); if(/^0020/.test(d)) d='0'+d.slice(4); else if(/^20\d{10}$/.test(d)) d='0'+d.slice(2); else if(/^1[0125]\d{8}$/.test(d)) d='0'+d; return /^01[0125]\d{8}$/.test(d)?d:null; }
+async function loadPts(){
+  try{
+    const rows=await call('/rest/v1/bfc_settings?select=key,value'); const m={}; rows.forEach(r=>m[r.key]=r.value);
+    $('ptOn').checked=m.points_enabled!==false; $('ptRate').value=(m.points_per_egp==null?1:m.points_per_egp); $('ptBonus').value=(m.points_first_order_bonus==null?0:m.points_first_order_bonus);
+  }catch(e){}
+  await loadRewards(); loadCust(); if(curPhone) showCust(curPhone);
+}
+async function loadRewards(){
+  try{ RW=await call('/rest/v1/bfc_rewards?select=*&order=points.asc'); }catch(e){ RW=[]; }
+  $('rwList').innerHTML=RW.map(r=>'<div class="sz" data-rid="'+r.id+'"><input class="rn" value="'+esc(r.name)+'"><input class="rp" type="number" min="1" value="'+esc(r.points)+'" style="max-width:90px"><label style="white-space:nowrap"><input type="checkbox" class="ra"'+(r.active?' checked':'')+'> ظاهرة</label><button type="button" data-rsave="'+r.id+'">حفظ</button><button type="button" class="del" data-rdel="'+r.id+'">×</button></div>').join('')||'<div class="muted">مفيش مكافآت لسه</div>';
+}
+$('rwList').onclick=async e=>{
+  const sv=e.target.closest('[data-rsave]'), dl=e.target.closest('[data-rdel]'); if(!sv&&!dl) return;
+  try{
+    if(sv){ const r=sv.closest('.sz'); const pts=Math.round(Number(r.querySelector('.rp').value)); if(!(pts>0)||!r.querySelector('.rn').value.trim()) throw 0; await call('/rest/v1/bfc_rewards?id=eq.'+sv.dataset.rsave,{method:'PATCH',body:JSON.stringify({name:r.querySelector('.rn').value.trim(),points:pts,active:r.querySelector('.ra').checked}),headers:{Prefer:'return=minimal'}}); $('rwMsg').textContent='تم الحفظ ✅'; }
+    else { if(!confirm('مسح المكافأة؟')) return; await call('/rest/v1/bfc_rewards?id=eq.'+dl.dataset.rdel,{method:'DELETE'}); }
+    await loadRewards(); if(curPhone) showCust(curPhone);
+  }catch(err){ $('rwMsg').textContent='راجع الاسم والنقط'; }
+};
+$('rwAdd').onclick=async()=>{
+  const n=$('rwName').value.trim(), p=Math.round(Number($('rwPts').value));
+  if(!n||!(p>0)){ $('rwMsg').textContent='اكتب اسم ونقط'; return; }
+  try{ await call('/rest/v1/bfc_rewards',{method:'POST',body:JSON.stringify({name:n,points:p}),headers:{Prefer:'return=minimal'}}); $('rwName').value=''; $('rwPts').value=''; $('rwMsg').textContent='تمت الإضافة ✅'; await loadRewards(); if(curPhone) showCust(curPhone); }catch(e){ $('rwMsg').textContent='حصل خطأ'; }
+};
+$('ptSave').onclick=async()=>{
+  $('ptMsg').textContent='';
+  try{
+    const rate=Number($('ptRate').value), bonus=Math.round(Number($('ptBonus').value||0));
+    if(isNaN(rate)||rate<0||isNaN(bonus)||bonus<0) throw 0;
+    const up=[{key:'points_enabled',value:$('ptOn').checked},{key:'points_per_egp',value:rate},{key:'points_first_order_bonus',value:bonus}].map(x=>Object.assign(x,{updated_at:new Date().toISOString()}));
+    await call('/rest/v1/bfc_settings?on_conflict=key',{method:'POST',body:JSON.stringify(up),headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});
+    $('ptMsg').textContent='تم الحفظ ✅';
+  }catch(e){ $('ptMsg').textContent='راجع الأرقام'; }
+};
+async function loadCust(){
+  try{
+    const rows=await call('/rest/v1/rpc/bfc_points_summary',{method:'POST',body:'{}'});
+    $('pCust').innerHTML=rows.length?'<table style="width:100%;border-collapse:collapse"><tr class="muted"><td>الموبايل</td><td>الرصيد</td><td>اتكسب</td><td>اتستبدل</td></tr>'+rows.map(r=>'<tr data-ph="'+esc(r.phone)+'" style="cursor:pointer;border-top:1px solid #333"><td>'+esc(r.phone)+'</td><td><b>'+esc(r.balance)+'</b></td><td>'+esc(r.earned)+'</td><td>'+esc(r.redeemed)+'</td></tr>').join('')+'</table>':'مفيش زبائن بنقط لسه. النقط بتبدأ لما أوردر فيه رقم موبايل يتعلم "خلص".';
+  }catch(e){ $('pCust').textContent='تعذر تحميل الزبائن'; }
+}
+$('pCust').onclick=e=>{ const tr=e.target.closest('tr[data-ph]'); if(!tr) return; $('pPhone').value=tr.dataset.ph; showCust(tr.dataset.ph); window.scrollTo({top:0,behavior:'smooth'}); };
+async function showCust(ph){
+  const phone=normPhone(ph); if(!phone){ $('pMsg').textContent='رقم غير صحيح'; return; }
+  $('pMsg').textContent=''; curPhone=phone;
+  try{
+    const b=await call('/rest/v1/rpc/bfc_points_balance',{method:'POST',body:JSON.stringify({p_phone:phone})}); const bal=Number(b.balance)||0;
+    const kt={earn:'أوردر',bonus:'هدية أول أوردر',reverse:'تعديل',redeem:'استبدال',adjust:'تعديل يدوي'};
+    $('pInfo').innerHTML='<div style="font-size:15px">'+esc(phone)+': <b style="font-size:24px">'+bal+'</b> نقطة</div>'
+      +'<div style="margin:8px 0">'+(RW.filter(r=>r.active).map(r=>'<button type="button" data-redeem="'+r.id+'" '+(bal>=r.points?'':'disabled style="opacity:.4"')+'>استبدال: '+esc(r.name)+' ('+esc(r.points)+')</button> ').join('')||'<span class="muted">ضيف مكافأة الأول</span>')+'</div>'
+      +'<div class="sz"><input id="adjN" type="number" placeholder="تعديل يدوي (+10 أو -10)" style="max-width:190px"><input id="adjT" placeholder="السبب"><button type="button" id="adjB" class="alt">تطبيق</button></div>'
+      +'<div class="muted" style="margin-top:8px">'+(b.history||[]).map(x=>(x.delta>0?'+':'')+x.delta+' '+esc(x.reward_name||kt[x.kind]||'')+' ('+new Date(x.created_at).toLocaleDateString('ar-EG')+')').join('<br>')+'</div>';
+  }catch(e){ $('pMsg').textContent='حصل خطأ'; }
+}
+$('pFind').onclick=()=>showCust($('pPhone').value); $('pPhone').onkeydown=e=>{ if(e.key==='Enter') showCust($('pPhone').value); };
+$('pInfo').onclick=async e=>{
+  const rd=e.target.closest('[data-redeem]'), ad=e.target.closest('#adjB');
+  try{
+    if(rd){ const r=RW.find(x=>String(x.id)===rd.dataset.redeem); if(!r||!confirm('تأكيد استبدال "'+r.name+'" ('+r.points+' نقطة) لـ '+curPhone+'؟')) return; await call('/rest/v1/rpc/bfc_redeem',{method:'POST',body:JSON.stringify({p_phone:curPhone,p_reward:r.id})}); $('pMsg').textContent='تم الاستبدال ✅'; }
+    else if(ad){ const n=Math.round(Number($('adjN').value)); if(!n) return; await call('/rest/v1/bfc_points_ledger',{method:'POST',body:JSON.stringify({phone:curPhone,delta:n,kind:'adjust',note:$('adjT').value.trim()||null}),headers:{Prefer:'return=minimal'}}); $('pMsg').textContent='تم ✅'; }
+    else return;
+    showCust(curPhone); loadCust();
+  }catch(err){ $('pMsg').textContent='مش قادر ينفذ (الرصيد مش كفاية؟)'; }
+};
 </script>
 </body>
 </html>
