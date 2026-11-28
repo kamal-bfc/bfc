@@ -1,4 +1,4 @@
-const V='bfc-v1';
+const V='bfc-v2';
 const SHELL=['./','./index.html','./admin.html','./manifest.webmanifest','./admin.webmanifest'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL).catch(()=>{})).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
