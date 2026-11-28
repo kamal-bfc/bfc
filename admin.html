@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>BFC - إدارة الأوردرات</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#f4efe9;color:#2b1d14}
+header{background:#3b2314;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+h1{font-size:18px;margin:0}main{max-width:900px;margin:0 auto;padding:14px}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+input{width:100%;padding:10px;margin:6px 0 12px;border:1px solid #ccc;border-radius:8px;font-size:16px}
+button{background:#3b2314;color:#fff;border:0;border-radius:8px;padding:9px 14px;font-size:14px;cursor:pointer;margin:2px}
+button.alt{background:#8a6a4f}button.del{background:#b3261e}
+.row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;align-items:center}
+.badge{padding:3px 10px;border-radius:12px;font-size:12px;color:#fff}
+.new{background:#d97706}.preparing{background:#2563eb}.done{background:#16a34a}.canceled{background:#6b7280}
+ul{margin:8px 0;padding-right:20px}.muted{color:#777;font-size:13px}.err{color:#b3261e}
+.tabs button.on{background:#d97706}
+</style>
+</head>
+<body>
+<header><h1>BFC - إدارة الأوردرات</h1><button id="logout" class="alt" style="display:none">خروج</button></header>
+<main>
+<div id="login" class="card">
+  <label>الإيميل</label><input id="email" type="email" autocomplete="username">
+  <label>كلمة المرور</label><input id="pass" type="password" autocomplete="current-password">
+  <button id="loginBtn">دخول</button> <span id="loginErr" class="err"></span>
+</div>
+<div id="app" style="display:none">
+  <div class="tabs card">
+    <button data-f="all" class="on">الكل</button><button data-f="new">جديد</button><button data-f="preparing">قيد التحضير</button><button data-f="done">خلص</button><button data-f="canceled">ملغي</button>
+    <button id="refresh" class="alt">تحديث</button>
+    <div id="summary" class="muted" style="margin-top:8px"></div>
+  </div>
+  <div id="list"></div>
+</div>
+</main>
+<script>
+const URL_ = 'https://yoevsherkkdzhmqzpnyq.supabase.co';
+const KEY = 'sb_publishable_mDxKqh--ZIo3F_4p-xuWMg_B_Ac1h2O';
+const LABEL = {new:'جديد',preparing:'قيد التحضير',done:'خلص',canceled:'ملغي'};
+let session = null, orders = [], filter = 'all';
+const $ = id => document.getElementById(id);
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function api(path, opts={}){
+  const r = await fetch(URL_+path, Object.assign({}, opts, {headers: Object.assign({apikey:KEY,'Content-Type':'application/json',Authorization:'Bearer '+(session?session.access_token:KEY)}, opts.headers||{})}));
+  if(!r.ok) throw new Error(await r.text());
+  const t = await r.text(); return t?JSON.parse(t):null;
+}
+async function login(){
+  $('loginErr').textContent='';
+  try{
+    const r = await fetch(URL_+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),password:$('pass').value})});
+    const d = await r.json(); if(!r.ok) throw new Error(d.msg||d.error_description||'خطأ');
+    session = d; localStorage.setItem('bfc_admin_session', JSON.stringify(d)); start();
+  }catch(e){ $('loginErr').textContent='الإيميل أو الباسورد غلط'; }
+}
+async function refreshToken(){
+  const r = await fetch(URL_+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:session.refresh_token})});
+  if(!r.ok) throw new Error('expired'); session = await r.json(); localStorage.setItem('bfc_admin_session', JSON.stringify(session));
+}
+async function load(){
+  try{ orders = await api('/rest/v1/orders?select=*&order=created_at.desc&limit=300'); }
+  catch(e){ try{ await refreshToken(); orders = await api('/rest/v1/orders?select=*&order=created_at.desc&limit=300'); }catch(e2){ logout(); return; } }
+  render();
+}
+function render(){
+  const list = orders.filter(o=>filter==='all'||o.status===filter);
+  const today = new Date().toDateString();
+  const t = orders.filter(o=>new Date(o.created_at).toDateString()===today && o.status!=='canceled');
+  $('summary').textContent = 'أوردرات النهارده: '+t.length+' | إجمالي: '+t.reduce((a,o)=>a+Number(o.total||0),0).toFixed(2)+' ج.م';
+  $('list').innerHTML = list.length ? list.map(o=>`
+    <div class="card"><div class="row"><b>#${o.id} - ${esc(o.order_type)}</b><span class="badge ${esc(o.status)}">${esc(LABEL[o.status]||o.status)}</span></div>
+    <div class="muted">${new Date(o.created_at).toLocaleString('ar-EG')}</div>
+    ${o.customer_info?'<div>البيانات: '+esc(o.customer_info)+'</div>':''}
+    <ul>${(o.items||[]).map(i=>'<li>'+esc(i.name)+' ('+esc(i.size)+') × '+esc(i.qty)+' = '+esc(i.price*i.qty)+' ج.م'+(i.note?' - '+esc(i.note):'')+'</li>').join('')}</ul>
+    ${o.notes?'<div>ملاحظات: '+esc(o.notes)+'</div>':''}
+    <div><b>الإجمالي: ${esc(o.total)} ج.م</b></div>
+    <div><button data-id="${o.id}" data-s="preparing">قيد التحضير</button><button data-id="${o.id}" data-s="done">خلص</button><button class="alt" data-id="${o.id}" data-s="canceled">إلغاء</button><button class="del" data-id="${o.id}" data-del="1">مسح</button></div></div>`).join('') : '<div class="card muted">مفيش أوردرات</div>';
+}
+async function setStatus(id,s){ await api('/rest/v1/orders?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status:s}),headers:{Prefer:'return=minimal'}}); load(); }
+async function del(id){ if(!confirm('مسح الأوردر ده نهائي؟'))return; await api('/rest/v1/orders?id=eq.'+id,{method:'DELETE'}); load(); }
+function start(){ $('login').style.display='none'; $('app').style.display='block'; $('logout').style.display='inline-block'; load(); clearInterval(window._t); window._t=setInterval(load,30000); }
+function logout(){ session=null; localStorage.removeItem('bfc_admin_session'); clearInterval(window._t); $('login').style.display='block'; $('app').style.display='none'; $('logout').style.display='none'; }
+$('loginBtn').onclick=login; $('pass').onkeydown=e=>{if(e.key==='Enter')login();}; $('logout').onclick=logout; $('refresh').onclick=load;
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button[data-f]'); if(!b)return; filter=b.dataset.f; document.querySelectorAll('.tabs button[data-f]').forEach(x=>x.classList.toggle('on',x===b)); render();};
+$('list').onclick=e=>{const b=e.target.closest('button[data-id]'); if(!b)return; b.dataset.del?del(b.dataset.id):setStatus(b.dataset.id,b.dataset.s);};
+try{ const s=localStorage.getItem('bfc_admin_session'); if(s){ session=JSON.parse(s); start(); } }catch(e){}
+</script>
+</body>
+</html>
