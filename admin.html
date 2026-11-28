@@ -352,7 +352,7 @@ async function loadPts(){
 }
 async function loadRewards(){
   try{ RW=await call('/rest/v1/bfc_rewards?select=*&order=points.asc'); }catch(e){ RW=[]; }
-  $('rwList').innerHTML=RW.map(r=>'<div class="sz" data-rid="'+r.id+'"><input class="rn" value="'+esc(r.name)+'"><input class="rp" type="number" min="1" value="'+esc(r.points)+'" style="max-width:90px"><label style="white-space:nowrap"><input type="checkbox" class="ra"'+(r.active?' checked':'')+'> ظاهرة</label><button type="button" data-rsave="'+r.id+'">حفظ</button><button type="button" class="del" data-rdel="'+r.id+'">×</button></div>').join('')||'<div class="muted">مفيش مكافآت لسه</div>';
+  $('rwList').innerHTML=RW.map(r=>'<div class="sz" data-rid="'+r.id+'" style="flex-wrap:wrap;align-items:center;border-top:1px solid #ddd;padding-top:6px"><input class="rn" value="'+esc(r.name)+'" style="flex:1 1 100%"><input class="rp" type="number" min="1" value="'+esc(r.points)+'" style="max-width:90px"><label class="chk" style="white-space:nowrap;margin:0"><input type="checkbox" class="ra"'+(r.active?' checked':'')+'> ظاهرة</label><button type="button" data-rsave="'+r.id+'">حفظ</button><button type="button" class="del" data-rdel="'+r.id+'">×</button></div>').join('')||'<div class="muted">مفيش مكافآت لسه</div>';
 }
 $('rwList').onclick=async e=>{
   const sv=e.target.closest('[data-rsave]'), dl=e.target.closest('[data-rdel]'); if(!sv&&!dl) return;
