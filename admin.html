@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>BFC - إدارة الأوردرات</title>
+<title>BFC - لوحة الإدارة</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#f4efe9;color:#2b1d14}
 header{background:#3b2314;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
@@ -17,11 +17,21 @@ button.alt{background:#8a6a4f}button.del{background:#b3261e}
 .badge{padding:3px 10px;border-radius:12px;font-size:12px;color:#fff}
 .new{background:#d97706}.preparing{background:#2563eb}.done{background:#16a34a}.canceled{background:#6b7280}
 ul{margin:8px 0;padding-right:20px}.muted{color:#777;font-size:13px}.err{color:#b3261e}
-.tabs button.on{background:#d97706}
+.tabs button.on,.top button.on{background:#d97706}
+select,textarea{width:100%;padding:10px;margin:6px 0 12px;border:1px solid #ccc;border-radius:8px;font-size:16px;font-family:inherit}
+.top{display:flex;gap:6px;margin-bottom:12px}.top button{flex:1;background:#8a6a4f;padding:12px}
+.item{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #eee}
+.item img,.item .ph{width:48px;height:48px;border-radius:8px;object-fit:cover;background:#eee;flex-shrink:0}
+.item .info{flex:1;min-width:0}.item .nm{font-weight:bold}.off{opacity:.55}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:9;padding:10px}
+.modal.open{display:flex}.sheet{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:520px;max-height:92vh;overflow:auto}
+.sz{display:flex;gap:6px}.sz input{margin:3px 0}.chk{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0 10px}.chk label{display:flex;align-items:center;gap:6px}.chk input{width:auto;margin:0}
+.preview{width:100%;max-height:160px;object-fit:contain;border-radius:8px;background:#eee;display:none}
+.catrow{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #eee}.catrow input{margin:0}
 </style>
 </head>
 <body>
-<header><h1>BFC - إدارة الأوردرات</h1><button id="logout" class="alt" style="display:none">خروج</button></header>
+<header><h1>BFC - لوحة الإدارة</h1><button id="logout" class="alt" style="display:none">خروج</button></header>
 <main>
 <div id="login" class="card">
   <label>الإيميل</label><input id="email" type="email" autocomplete="username">
@@ -29,13 +39,43 @@ ul{margin:8px 0;padding-right:20px}.muted{color:#777;font-size:13px}.err{color:#
   <button id="loginBtn">دخول</button> <span id="loginErr" class="err"></span>
 </div>
 <div id="app" style="display:none">
+  <div class="top"><button id="tabOrders" class="on">الأوردرات</button><button id="tabMenu">المنيو</button></div>
+  <div id="ordersView">
   <div class="tabs card">
     <button data-f="all" class="on">الكل</button><button data-f="new">جديد</button><button data-f="preparing">قيد التحضير</button><button data-f="done">خلص</button><button data-f="canceled">ملغي</button>
     <button id="refresh" class="alt">تحديث</button>
     <div id="summary" class="muted" style="margin-top:8px"></div>
   </div>
   <div id="list"></div>
+  </div>
+  <div id="menuView" style="display:none">
+    <div class="card">
+      <div class="row"><button id="addItemBtn">+ صنف جديد</button><button id="catsBtn" class="alt">الأقسام</button></div>
+      <input id="menuSearch" placeholder="بحث في الأصناف..." style="margin-bottom:0;margin-top:10px">
+      <div id="menuMsg" class="muted" style="margin-top:6px"></div>
+    </div>
+    <div id="menuList"></div>
+  </div>
 </div>
+<div id="itemModal" class="modal"><div class="sheet">
+  <h3 id="itemTitle" style="margin-top:0">صنف</h3>
+  <label>الاسم</label><input id="fName">
+  <label>الوصف</label><textarea id="fDesc" rows="2"></textarea>
+  <label>القسم</label><select id="fCat"></select>
+  <label>الأحجام والأسعار (ج.م، بدون ضريبة)</label>
+  <div id="fSizes"></div><button type="button" class="alt" id="addSize">+ حجم</button>
+  <div class="chk"><label><input type="checkbox" id="fAvail"> متاح</label><label><input type="checkbox" id="fFeat"> ترشيحاتنا</label><label><input type="checkbox" id="fNew"> جديد</label></div>
+  <label>الترتيب (رقم أصغر = أول)</label><input id="fSort" type="number">
+  <label>صورة الصنف: ارفع ملف</label><input id="fFile" type="file" accept="image/*">
+  <label>أو رابط صورة</label><input id="fImg" placeholder="https://...">
+  <img id="fPrev" class="preview"><div id="fErr" class="err"></div>
+  <div class="row"><button id="saveItem">حفظ</button><button id="delItem" class="del">مسح</button><button id="closeItem" class="alt">إغلاق</button></div>
+</div></div>
+<div id="catModal" class="modal"><div class="sheet">
+  <h3 style="margin-top:0">الأقسام</h3><div id="catList"></div>
+  <div class="catrow"><input id="nCatId" placeholder="كود إنجليزي (مثال: pizza)" style="width:30%"><input id="nCatLabel" placeholder="الاسم" style="width:30%"><select id="nCatIcon" style="width:25%;margin:0"><option value="cup">كوب</option><option value="iced">بارد</option><option value="juice">عصير</option><option value="can">علبة</option><option value="cake">حلويات</option><option value="bakery">فطار</option><option value="meal">أكل</option><option value="beans">بن</option></select><button id="addCat">+</button></div>
+  <div id="catErr" class="err"></div><button id="closeCat" class="alt">إغلاق</button>
+</div></div>
 </main>
 <script>
 const URL_ = 'https://yoevsherkkdzhmqzpnyq.supabase.co';
@@ -87,6 +127,85 @@ function logout(){ session=null; localStorage.removeItem('bfc_admin_session'); c
 $('loginBtn').onclick=login; $('pass').onkeydown=e=>{if(e.key==='Enter')login();}; $('logout').onclick=logout; $('refresh').onclick=load;
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button[data-f]'); if(!b)return; filter=b.dataset.f; document.querySelectorAll('.tabs button[data-f]').forEach(x=>x.classList.toggle('on',x===b)); render();};
 $('list').onclick=e=>{const b=e.target.closest('button[data-id]'); if(!b)return; b.dataset.del?del(b.dataset.id):setStatus(b.dataset.id,b.dataset.s);};
+
+// ===== menu management =====
+let cats=[], items=[], editing=null;
+const ICONS=['cup','iced','juice','can','cake','bakery','meal','beans'];
+async function call(path,opts){ try{ return await api(path,opts); }catch(e){ try{ await refreshToken(); return await api(path,opts); }catch(e2){ throw e; } } }
+async function loadMenu(){
+  cats=await call('/rest/v1/bfc_categories?select=*&order=sort.asc');
+  items=await call('/rest/v1/bfc_items?select=*&order=sort.asc,name.asc&limit=1000');
+  renderMenu();
+}
+function renderMenu(){
+  const q=$('menuSearch').value.trim();
+  const list=items.filter(i=>!q||(i.name+' '+i.descr).includes(q));
+  $('menuMsg').textContent=items.length+' صنف | '+cats.length+' قسم';
+  $('menuList').innerHTML=cats.map(c=>{
+    const its=list.filter(i=>i.category_id===c.id); if(!its.length&&q) return '';
+    return '<div class="card"><b>'+esc(c.label)+(c.active?'':' (مخفي)')+'</b> <span class="muted">'+its.length+'</span>'+its.map(i=>`<div class="item ${i.available?'':'off'}">${i.image_url?'<img src="'+esc(i.image_url)+'">':'<div class="ph"></div>'}<div class="info"><div class="nm">${esc(i.name)}</div><div class="muted">${(i.sizes||[]).map(z=>esc(z.label)+' '+esc(z.price)).join(' / ')}${i.available?'':' • غير متاح'}</div></div><button class="alt" data-av="${esc(i.id)}">${i.available?'إخفاء':'إتاحة'}</button><button data-ed="${esc(i.id)}">تعديل</button></div>`).join('')+'</div>';
+  }).join('');
+}
+function sizeRow(l,p){ const d=document.createElement('div'); d.className='sz'; d.innerHTML='<input placeholder="الحجم (مثال: وسط)" value="'+esc(l||'')+'"><input type="number" step="0.01" placeholder="السعر" value="'+esc(p==null?'':p)+'" style="max-width:110px"><button type="button" class="del">×</button>'; d.querySelector('button').onclick=()=>d.remove(); $('fSizes').appendChild(d); }
+function openItem(id){
+  editing=id?items.find(i=>i.id===id):null; $('fErr').textContent='';
+  const i=editing||{name:'',descr:'',category_id:(cats[0]||{}).id,available:true,featured:false,is_new:false,sort:(items.reduce((m,x)=>Math.max(m,x.sort),0)+1),image_url:'',sizes:[{label:'كوب',price:''}]};
+  $('itemTitle').textContent=editing?'تعديل صنف':'صنف جديد';
+  $('fName').value=i.name; $('fDesc').value=i.descr; $('fCat').innerHTML=cats.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===i.category_id?' selected':'')+'>'+esc(c.label)+'</option>').join('');
+  $('fSizes').innerHTML=''; (i.sizes.length?i.sizes:[{label:'كوب',price:''}]).forEach(z=>sizeRow(z.label,z.price));
+  $('fAvail').checked=i.available; $('fFeat').checked=i.featured; $('fNew').checked=i.is_new; $('fSort').value=i.sort; $('fImg').value=i.image_url; $('fFile').value='';
+  prev(); $('delItem').style.display=editing?'inline-block':'none'; $('itemModal').classList.add('open');
+}
+function prev(){ const v=$('fImg').value.trim(); $('fPrev').style.display=v?'block':'none'; if(v)$('fPrev').src=v; }
+function slug(n){ return 'item-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
+function resizeImg(file){ return new Promise((res,rej)=>{ const img=new Image(); img.onload=()=>{ const m=1000, r=Math.min(1,m/Math.max(img.width,img.height)); const c=document.createElement('canvas'); c.width=Math.round(img.width*r); c.height=Math.round(img.height*r); c.getContext('2d').drawImage(img,0,0,c.width,c.height); c.toBlob(b=>b?res(b):rej(new Error('img')),'image/jpeg',0.85); }; img.onerror=()=>rej(new Error('img')); img.src=URL.createObjectURL(file); }); }
+async function uploadImg(file){
+  const blob=await resizeImg(file); const name='img-'+Date.now()+'-'+Math.random().toString(36).slice(2,6)+'.jpg';
+  const doUp=()=>fetch(URL_+'/storage/v1/object/menu-images/'+name,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'image/jpeg'},body:blob});
+  let r=await doUp(); if(r.status===401||r.status===400){ await refreshToken(); r=await doUp(); }
+  if(!r.ok) throw new Error('فشل رفع الصورة'); return URL_+'/storage/v1/object/public/menu-images/'+name;
+}
+async function saveItem(){
+  $('fErr').textContent='';
+  try{
+    const sizes=[...$('fSizes').children].map(d=>{const [a,b]=d.querySelectorAll('input'); return {label:a.value.trim()||'كوب',price:Number(b.value)};}).filter(z=>z.price>0||z.price===0&&false);
+    if(!$('fName').value.trim()) throw new Error('اكتب اسم الصنف'); if(!sizes.length) throw new Error('اكتب سعر واحد على الأقل'); if(!$('fCat').value) throw new Error('اختار قسم');
+    let img=$('fImg').value.trim(); const f=$('fFile').files[0]; if(f) img=await uploadImg(f);
+    const row={name:$('fName').value.trim(),descr:$('fDesc').value.trim(),category_id:$('fCat').value,sizes,available:$('fAvail').checked,featured:$('fFeat').checked,is_new:$('fNew').checked,sort:Number($('fSort').value)||0,image_url:img,updated_at:new Date().toISOString()};
+    if(editing) await call('/rest/v1/bfc_items?id=eq.'+encodeURIComponent(editing.id),{method:'PATCH',body:JSON.stringify(row),headers:{Prefer:'return=minimal'}});
+    else await call('/rest/v1/bfc_items',{method:'POST',body:JSON.stringify(Object.assign({id:slug()},row)),headers:{Prefer:'return=minimal'}});
+    $('itemModal').classList.remove('open'); await loadMenu();
+  }catch(e){ $('fErr').textContent=e.message&&e.message.length<120?e.message:'حصل خطأ، جرب تاني'; }
+}
+async function delItem(){ if(!editing||!confirm('مسح الصنف نهائي؟'))return; await call('/rest/v1/bfc_items?id=eq.'+encodeURIComponent(editing.id),{method:'DELETE'}); $('itemModal').classList.remove('open'); loadMenu(); }
+function renderCats(){
+  $('catList').innerHTML=cats.map(c=>`<div class="catrow" data-c="${esc(c.id)}"><input class="cl" value="${esc(c.label)}" style="flex:1"><input class="cs" type="number" value="${c.sort}" style="width:60px"><label><input class="ca" type="checkbox" ${c.active?'checked':''} style="width:auto"> ظاهر</label><button data-csave="${esc(c.id)}">حفظ</button><button class="del" data-cdel="${esc(c.id)}">×</button></div>`).join('');
+}
+async function catAct(e){
+  $('catErr').textContent='';
+  try{
+    const sv=e.target.closest('[data-csave]'), dl=e.target.closest('[data-cdel]');
+    if(sv){ const r=sv.closest('.catrow'); await call('/rest/v1/bfc_categories?id=eq.'+encodeURIComponent(sv.dataset.csave),{method:'PATCH',body:JSON.stringify({label:r.querySelector('.cl').value.trim(),sort:Number(r.querySelector('.cs').value)||0,active:r.querySelector('.ca').checked}),headers:{Prefer:'return=minimal'}}); }
+    else if(dl){ if(items.some(i=>i.category_id===dl.dataset.cdel)){ $('catErr').textContent='انقل أو امسح أصناف القسم الأول'; return; } if(!confirm('مسح القسم؟'))return; await call('/rest/v1/bfc_categories?id=eq.'+encodeURIComponent(dl.dataset.cdel),{method:'DELETE'}); }
+    else return;
+    await loadMenu(); renderCats();
+  }catch(err){ $('catErr').textContent='حصل خطأ'; }
+}
+async function addCat(){
+  $('catErr').textContent=''; const id=$('nCatId').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g,''), label=$('nCatLabel').value.trim();
+  if(!id||!label){ $('catErr').textContent='اكتب كود إنجليزي واسم'; return; }
+  try{ await call('/rest/v1/bfc_categories',{method:'POST',body:JSON.stringify({id,label,icon:$('nCatIcon').value,sort:cats.length}),headers:{Prefer:'return=minimal'}}); $('nCatId').value=''; $('nCatLabel').value=''; await loadMenu(); renderCats(); }catch(e){ $('catErr').textContent='الكود ده مستخدم أو حصل خطأ'; }
+}
+function showTab(t){ $('ordersView').style.display=t==='orders'?'block':'none'; $('menuView').style.display=t==='menu'?'block':'none'; $('tabOrders').classList.toggle('on',t==='orders'); $('tabMenu').classList.toggle('on',t==='menu'); if(t==='menu') loadMenu().catch(()=>{ $('menuMsg').textContent='تعذر تحميل المنيو'; }); }
+$('tabOrders').onclick=()=>showTab('orders'); $('tabMenu').onclick=()=>showTab('menu');
+$('addItemBtn').onclick=()=>openItem(null); $('catsBtn').onclick=()=>{renderCats();$('catModal').classList.add('open');};
+$('closeItem').onclick=()=>$('itemModal').classList.remove('open'); $('closeCat').onclick=()=>$('catModal').classList.remove('open');
+$('saveItem').onclick=saveItem; $('delItem').onclick=delItem; $('addSize').onclick=()=>sizeRow('',''); $('fImg').oninput=prev;
+$('fFile').onchange=()=>{ const f=$('fFile').files[0]; if(f){ $('fPrev').src=URL.createObjectURL(f); $('fPrev').style.display='block'; } };
+$('menuSearch').oninput=renderMenu; $('catList').onclick=catAct; $('addCat').onclick=addCat;
+$('menuList').onclick=async e=>{ const a=e.target.closest('[data-av]'), d=e.target.closest('[data-ed]');
+  if(d) return openItem(d.dataset.ed);
+  if(a){ const it=items.find(i=>i.id===a.dataset.av); try{ await call('/rest/v1/bfc_items?id=eq.'+encodeURIComponent(it.id),{method:'PATCH',body:JSON.stringify({available:!it.available,updated_at:new Date().toISOString()}),headers:{Prefer:'return=minimal'}}); await loadMenu(); }catch(err){ $('menuMsg').textContent='حصل خطأ'; } } };
 try{ const s=localStorage.getItem('bfc_admin_session'); if(s){ session=JSON.parse(s); start(); } }catch(e){}
 </script>
 </body>
