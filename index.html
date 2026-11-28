@@ -1006,6 +1006,10 @@ body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bot
     <div style="text-align:center; font-size:11.5px; color:#FCD34D; background:rgba(217,119,36,0.1); border:1px dashed rgba(245,158,11,0.3); border-radius:10px; padding:6px 10px; margin-bottom:12px; font-weight:700;">
       * تُضاف رسوم الطلب (<span id="feePctNote">5</span>%) على إجمالي الطلب عند التأكيد
     </div>
+    <button type="button" id="pointsBanner" onclick="openPoints()" style="width:100%; margin:10px 0 2px; display:flex; align-items:center; justify-content:space-between; gap:10px; background:linear-gradient(120deg,#6E3411,#3A1B09); border:1px solid rgba(245,158,11,0.35); border-radius:14px; padding:11px 14px; color:#FFF; font-family:inherit; font-size:13.5px; font-weight:700; cursor:pointer;">
+      <span style="color:#FCD34D;">نقطي ←</span>
+      <span>⭐ اجمع نقط من كل أوردر واستبدلها بمشروبات</span>
+    </button>
 
     <div id="featuredBlock">
       <div class="section-title">
@@ -1210,6 +1214,21 @@ body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bot
     </div>
     <div id="cartItemsList"></div>
     <div id="cartFooter"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="pointsModal" onclick="closeModalOnBackdrop(event, 'pointsModal')">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <button class="close-btn" onclick="closeModal('pointsModal')">✕</button>
+      <div class="modal-title">⭐ نقطي</div>
+    </div>
+    <div class="field-group">
+      <label class="field-label">رقم موبايلك</label>
+      <input type="tel" inputmode="tel" id="pointsPhone" class="field-input" placeholder="01xxxxxxxxx" onkeydown="if(event.key==='Enter')checkPoints()" />
+    </div>
+    <button type="button" class="primary-btn" onclick="checkPoints()">اعرف نقطي</button>
+    <div id="pointsBody" style="margin-top:12px;"></div>
   </div>
 </div>
 
@@ -1821,7 +1840,7 @@ function openDetail(itemId) {
 }
 
 function mapDbItem(r) {
-  return { id: r.id, name: r.name, desc: r.descr || '', category: r.category_id, icon: r.icon || 'cup', image: r.image_url || '', featured: !!r.featured, isNew: !!r.is_new, available: r.available !== false, sizes: Array.isArray(r.sizes) ? r.sizes : [] };
+  return { id: r.id, name: r.name, desc: r.descr || '', category: r.category_id, icon: r.icon || 'cup', image: r.image_url || '', pm: Number(r.points_mult) > 0 ? Number(r.points_mult) : 1, featured: !!r.featured, isNew: !!r.is_new, available: r.available !== false, sizes: Array.isArray(r.sizes) ? r.sizes : [] };
 }
 
 function applyMenuData(cats, items) {
@@ -2001,9 +2020,9 @@ function selectSizeAndAdd(itemId, sizeIndex) {
 }
 
 const CAFE_DEFAULT = { lat: 31.19971, lng: 29.89951 };
-let BFC_CFG = { feePct: 5, cafe: CAFE_DEFAULT, roadFactor: 1.3,
+let BFC_CFG = { pts: { on: true, rate: 1 }, feePct: 5, cafe: CAFE_DEFAULT, roadFactor: 1.3,
   tiers: [{ upto_km: 2, fee: 20 }, { upto_km: 4, fee: 30 }, { upto_km: 6, fee: 40 }, { upto_km: null, fee: 50 }] };
-let chk = { type: 'داخل الكافيه', name: '', phone: '', addr: '', notes: '', lat: null, lng: null, dist: null, locMsg: '', locBusy: false };
+let chk = { type: 'داخل الكافيه', name: '', phone: (function () { try { return localStorage.getItem('bfc_phone') || ''; } catch (e) { return ''; } })(), addr: '', notes: '', lat: null, lng: null, dist: null, locMsg: '', locBusy: false };
 
 async function loadSettingsFromDb() {
   try {
@@ -2014,6 +2033,9 @@ async function loadSettingsFromDb() {
     if (m.cafe && typeof m.cafe.lat === 'number') BFC_CFG.cafe = m.cafe;
     if (typeof m.road_factor === 'number') BFC_CFG.roadFactor = m.road_factor;
     if (Array.isArray(m.delivery_tiers) && m.delivery_tiers.length) BFC_CFG.tiers = m.delivery_tiers;
+    if (m.points_enabled === false) BFC_CFG.pts.on = false; else if (m.points_enabled === true) BFC_CFG.pts.on = true;
+    if (typeof m.points_per_egp === 'number') BFC_CFG.pts.rate = m.points_per_egp;
+    const pb = document.getElementById('pointsBanner'); if (pb) pb.style.display = BFC_CFG.pts.on ? 'flex' : 'none';
     const n = document.getElementById('feePctNote'); if (n) n.textContent = BFC_CFG.feePct;
     if (document.getElementById('cartModal').classList.contains('open')) renderCart();
   } catch (e) {}
@@ -2140,7 +2162,11 @@ function renderCart() {
       <label class="field-label">موقعك على الخريطة (إجباري)</label>
       <button type="button" class="secondary-btn" onclick="shareLocation()">${chk.lat != null ? '✅ موقعك بيتحدث تلقائي (اضغط لتحديث فوري)' : (chk.locBusy ? 'جاري تحديد الموقع...' : '📍 شارك موقعي')}</button>
       ${chk.locMsg ? `<div style="font-size:12px; color:#FCD34D; margin-top:6px;">${chk.locMsg}</div>` : ''}
-    </div>` : ''}
+    </div>` : `
+    <div class="field-group">
+      <label class="field-label">رقم موبايلك (اختياري، عشان تكسب نقط)</label>
+      <input type="tel" inputmode="tel" id="phoneInput" class="field-input" value="${escA(chk.phone)}" oninput="chkSet('phone', this.value)" placeholder="01xxxxxxxxx" />
+    </div>`}
     <div class="field-group">
       <label class="field-label">ملاحظات عامة على الأوردر</label>
       <textarea id="orderNotesInput" rows="2" class="field-textarea" oninput="chkSet('notes', this.value)" placeholder="أي ملاحظات إضافية...">${escA(chk.notes)}</textarea>
@@ -2164,6 +2190,7 @@ function renderCart() {
         <span>الإجمالي</span>
       </div>
     </div>
+    ${BFC_CFG.pts.on ? `<div id="ptsEarnNote" style="margin-top:8px; font-size:12.5px; color:#FCD34D; text-align:center;">${ptsEarnText()}</div>` : ''}
     <div id="chkErr" style="color:#FCA5A5; font-size:13px; margin-top:8px; display:none;"></div>
     <button class="whatsapp-btn" onclick="sendOrderToWhatsApp()">
       <span>تأكيد الطلب وإرسال واتساب</span>
@@ -2172,11 +2199,69 @@ function renderCart() {
   `;
 }
 
+function normPhone(p) {
+  let d = String(p || '').replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g, '');
+  if (/^0020/.test(d)) d = '0' + d.slice(4); else if (/^20\d{10}$/.test(d)) d = '0' + d.slice(2); else if (/^1[0125]\d{8}$/.test(d)) d = '0' + d;
+  return /^01[0125]\d{8}$/.test(d) ? d : null;
+}
+function ptsForCart() {
+  let sum = 0;
+  cart.forEach(c => { const it = menuItems.find(i => i.name === c.name); sum += c.price * c.qty * (it && it.pm ? it.pm : 1); });
+  return Math.floor(sum * (BFC_CFG.pts.rate || 0));
+}
+function ptsEarnText() {
+  const n = ptsForCart();
+  if (!n) return '';
+  return normPhone(chk.phone) ? `⭐ هتكسب حوالي ${n} نقطة لما الأوردر يخلص` : `⭐ اكتب رقم موبايلك وهتكسب حوالي ${n} نقطة`;
+}
+async function ptsRpc(phone) {
+  const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/bfc_points_balance', { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_phone: phone }) });
+  if (!r.ok) throw new Error('rpc');
+  return r.json();
+}
+function openPoints() {
+  document.getElementById('pointsModal').classList.add('open');
+  let saved = ''; try { saved = localStorage.getItem('bfc_phone') || ''; } catch (e) {}
+  const inp = document.getElementById('pointsPhone');
+  if (!inp.value) inp.value = chk.phone || saved;
+  if (normPhone(inp.value)) checkPoints(); else document.getElementById('pointsBody').innerHTML = ptsIntro();
+}
+function ptsIntro() {
+  return '<div style="font-size:13px; color:var(--text-muted); line-height:1.8;">كل أوردر بتكتب فيه رقم موبايلك بتكسب نقط على قيمة الأصناف. النقط بتتضاف لما الأوردر يخلص، وتقدر تستبدلها بمشروبات مجانية.</div>';
+}
+async function checkPoints() {
+  const body = document.getElementById('pointsBody');
+  const phone = normPhone(document.getElementById('pointsPhone').value);
+  if (!phone) { body.innerHTML = '<div style="color:#FCA5A5; font-size:13px;">اكتب رقم موبايل صحيح (01xxxxxxxxx)</div>'; return; }
+  try { localStorage.setItem('bfc_phone', phone); } catch (e) {}
+  body.innerHTML = '<div style="color:var(--text-muted); font-size:13px;">جاري التحميل...</div>';
+  try {
+    const H = { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY };
+    const [bal, rr] = await Promise.all([ptsRpc(phone), fetch(SUPABASE_URL + '/rest/v1/bfc_rewards?active=eq.true&order=points.asc', { headers: H, cache: 'no-store' }).then(r => r.json())]);
+    if (!bal || !bal.ok) throw new Error('bad');
+    const b = Number(bal.balance) || 0, rewards = Array.isArray(rr) ? rr : [];
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    let h = `<div style="text-align:center; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3); border-radius:16px; padding:14px; margin-bottom:12px;"><div style="font-size:12px; color:var(--text-muted);">رصيدك</div><div style="font-size:34px; font-weight:800; color:#FCD34D;">${b}</div><div style="font-size:12px; color:var(--text-muted);">نقطة</div></div>`;
+    if (rewards.length) {
+      h += '<div style="font-weight:800; font-size:14px; margin-bottom:8px;">المكافآت</div>';
+      h += rewards.map(w => { const pct = Math.min(100, Math.round(b / w.points * 100)); const ok = b >= w.points; return `<div style="border:1px solid var(--border); border-radius:14px; padding:10px 12px; margin-bottom:8px;"><div style="display:flex; justify-content:space-between; font-size:14px; font-weight:700;"><span style="color:#FCD34D;">${w.points} نقطة</span><span>${esc(w.name)}</span></div><div style="height:7px; background:rgba(255,248,240,0.08); border-radius:6px; margin-top:8px; overflow:hidden;"><div style="height:100%; width:${pct}%; background:#F59E0B;"></div></div><div style="font-size:12px; margin-top:6px; color:${ok ? '#86EFAC' : 'var(--text-muted)'};">${ok ? 'تقدر تستبدلها دلوقتي! قول للكاشير رقمك' : 'ناقصك ' + (w.points - b) + ' نقطة'}</div></div>`; }).join('');
+    }
+    const hist = Array.isArray(bal.history) ? bal.history : [];
+    if (hist.length) {
+      const kindTxt = { earn: 'أوردر', bonus: 'هدية أول أوردر', reverse: 'تعديل', redeem: 'استبدال', adjust: 'تعديل' };
+      h += '<div style="font-weight:800; font-size:14px; margin:12px 0 6px;">آخر الحركات</div>' + hist.map(x => `<div style="display:flex; justify-content:space-between; font-size:13px; padding:4px 0; border-bottom:1px dashed var(--border);"><span style="color:${x.delta > 0 ? '#86EFAC' : '#FCA5A5'};">${x.delta > 0 ? '+' : ''}${x.delta}</span><span style="color:var(--text-muted);">${esc(x.reward_name || kindTxt[x.kind] || '')} · ${new Date(x.created_at).toLocaleDateString('ar-EG')}</span></div>`).join('');
+    }
+    h += '<div style="font-size:11.5px; color:var(--text-muted); margin-top:12px; line-height:1.7;">النقط على قيمة الأصناف فقط (من غير رسوم الطلب والتوصيل). بتتضاف لما الأوردر يخلص. الاستبدال بيتم عند الكاشير.</div>';
+    body.innerHTML = h;
+  } catch (e) { body.innerHTML = '<div style="color:#FCA5A5; font-size:13px;">تعذر تحميل النقط، جرب تاني</div>'; }
+}
+
 function chkSet(k, v, rerender) {
   chk[k] = v;
   if (k === 'type') { if (v === 'دليفري') startLocWatch(); else stopLocWatch(); }
   if (rerender) renderCart();
-  else if (k === 'phone' || k === 'addr') { const e = document.getElementById('chkErr'); if (e) e.style.display = 'none'; }
+  else if (k === 'phone') { const e = document.getElementById('chkErr'); if (e) e.style.display = 'none'; const n = document.getElementById('ptsEarnNote'); if (n) n.textContent = ptsEarnText(); }
+  else if (k === 'addr') { const e = document.getElementById('chkErr'); if (e) e.style.display = 'none'; }
 }
 
 let _locWatch = null, _locPending = false;
@@ -2241,11 +2326,15 @@ function sendOrderToWhatsApp() {
     if (addr.length < 5) return showChkErr('اكتب تفاصيل العنوان');
     if (chk.lat == null || chk.dist == null) return showChkErr('لازم تشارك موقعك عشان نحسب التوصيل');
   }
+  if (!totals.isDelivery && phone && !normPhone(phone)) return showChkErr('رقم الموبايل غير صحيح (اكتبه 01xxxxxxxxx أو سيبه فاضي)');
+  const ptsPhone = normPhone(phone);
+  if (ptsPhone) { try { localStorage.setItem('bfc_phone', ptsPhone); } catch (e) {} }
   const mapLink = totals.isDelivery ? `https://maps.google.com/?q=${chk.lat},${chk.lng}` : '';
 
   let msg = `*طلب جديد - BFC*%0A`;
   msg += `النوع: ${orderType}%0A`;
   if (customerInfo) msg += `الاسم: ${customerInfo}%0A`;
+  if (!totals.isDelivery && ptsPhone) msg += `الموبايل: ${ptsPhone}%0A`;
   if (totals.isDelivery) {
     msg += `الموبايل: ${phone}%0A`;
     msg += `العنوان: ${addr}%0A`;
@@ -2278,7 +2367,7 @@ function sendOrderToWhatsApp() {
     order_fee: totals.orderFee,
     delivery_fee: totals.deliveryFee,
     total: totals.grandTotal,
-    phone: totals.isDelivery ? phone : null,
+    phone: ptsPhone || (totals.isDelivery ? phone : null),
     address: totals.isDelivery ? addr : null,
     lat: totals.isDelivery ? chk.lat : null,
     lng: totals.isDelivery ? chk.lng : null,
