@@ -2245,7 +2245,7 @@ function sendOrderToWhatsApp() {
   msg += `رسوم الطلب (${BFC_CFG.feePct}%): ${totals.orderFee} ج.م%0A`;
   if (totals.isDelivery) msg += `التوصيل (${chk.dist.toFixed(1)} كم): ${totals.deliveryFee} ج.م%0A`;
   msg += `*الإجمالي: ${totals.grandTotal} ج.م*`;
-  msg = msg.replace(/#/g, '%23').replace(/&/g, '%26');
+  msg = msg.replace(/%(?!0A)/g, '%25').replace(/#/g, '%23').replace(/&/g, '%26');
 
   saveOrderToSupabase({
     order_type: orderType,

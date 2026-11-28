@@ -72,7 +72,7 @@ function render(){
   $('orders').innerHTML=orders.slice(0,100).map(o=>'<div style="padding:8px 0;border-bottom:1px solid #eee"><div class="row"><b>#'+o.id+' - '+esc(o.order_type)+'</b><span class="muted">'+new Date(o.created_at).toLocaleString('ar-EG')+'</span></div>'
     +(o.customer_info?'<div>'+esc(o.customer_info)+'</div>':'')+(o.phone?'<div>📞 '+esc(o.phone)+'</div>':'')+(o.address?'<div>🏠 '+esc(o.address)+'</div>':'')
     +'<ul>'+(o.items||[]).map(i=>'<li>'+esc(i.name)+' ('+esc(i.size)+') × '+esc(i.qty)+'</li>').join('')+'</ul>'
-    +'<div class="muted">الأصناف '+n2(o.subtotal)+' | رسوم الطلب '+n2(o.order_fee)+' | التوصيل '+n2(o.delivery_fee)+'</div><b>الإجمالي: '+n2(o.total)+' ج.م</b></div>').join('')||'<div class="muted">لا يوجد</div>';
+    +'<div class="muted">الأصناف '+n2(o.subtotal)+' | رسوم الطلب '+n2(o.order_fee)+' | التوصيل '+n2(o.delivery_fee)+'</div><b>الإجمالي: '+n2(o.total)+' ج.م</b> <button data-del="'+o.id+'" style="background:#b3261e;padding:5px 10px;font-size:12px">مسح</button></div>').join('')||'<div class="muted">لا يوجد</div>';
 }
 async function load(){
   try{
@@ -83,6 +83,7 @@ async function load(){
   }catch(e){ $('msg').innerHTML='سجل دخولك من <a href="admin.html">صفحة الإدارة</a> الأول وبعدين ارجع هنا.'; }
 }
 document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{P=b.dataset.p;render();});
+$('orders').onclick=async e=>{const b=e.target.closest('[data-del]'); if(!b||!confirm('مسح الأوردر ده نهائي من الأرشيف؟'))return; try{ const r=await fetch(URL_+'/rest/v1/site_orders?id=eq.'+encodeURIComponent(b.dataset.del),{method:'DELETE',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token}}); if(!r.ok) throw 0; load(); }catch(err){ alert('حصل خطأ'); } };
 $('reload').onclick=load; load();
 </script>
 </body>
