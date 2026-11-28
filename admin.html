@@ -62,8 +62,8 @@ async function refreshToken(){
   if(!r.ok) throw new Error('expired'); session = await r.json(); localStorage.setItem('bfc_admin_session', JSON.stringify(session));
 }
 async function load(){
-  try{ orders = await api('/rest/v1/orders?select=*&order=created_at.desc&limit=300'); }
-  catch(e){ try{ await refreshToken(); orders = await api('/rest/v1/orders?select=*&order=created_at.desc&limit=300'); }catch(e2){ logout(); return; } }
+  try{ orders = await api('/rest/v1/site_orders?select=*&order=created_at.desc&limit=300'); }
+  catch(e){ try{ await refreshToken(); orders = await api('/rest/v1/site_orders?select=*&order=created_at.desc&limit=300'); }catch(e2){ logout(); return; } }
   render();
 }
 function render(){
@@ -80,8 +80,8 @@ function render(){
     <div><b>الإجمالي: ${esc(o.total)} ج.م</b></div>
     <div><button data-id="${o.id}" data-s="preparing">قيد التحضير</button><button data-id="${o.id}" data-s="done">خلص</button><button class="alt" data-id="${o.id}" data-s="canceled">إلغاء</button><button class="del" data-id="${o.id}" data-del="1">مسح</button></div></div>`).join('') : '<div class="card muted">مفيش أوردرات</div>';
 }
-async function setStatus(id,s){ await api('/rest/v1/orders?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status:s}),headers:{Prefer:'return=minimal'}}); load(); }
-async function del(id){ if(!confirm('مسح الأوردر ده نهائي؟'))return; await api('/rest/v1/orders?id=eq.'+id,{method:'DELETE'}); load(); }
+async function setStatus(id,s){ await api('/rest/v1/site_orders?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status:s}),headers:{Prefer:'return=minimal'}}); load(); }
+async function del(id){ if(!confirm('مسح الأوردر ده نهائي؟'))return; await api('/rest/v1/site_orders?id=eq.'+id,{method:'DELETE'}); load(); }
 function start(){ $('login').style.display='none'; $('app').style.display='block'; $('logout').style.display='inline-block'; load(); clearInterval(window._t); window._t=setInterval(load,30000); }
 function logout(){ session=null; localStorage.removeItem('bfc_admin_session'); clearInterval(window._t); $('login').style.display='block'; $('app').style.display='none'; $('logout').style.display='none'; }
 $('loginBtn').onclick=login; $('pass').onkeydown=e=>{if(e.key==='Enter')login();}; $('logout').onclick=logout; $('refresh').onclick=load;
