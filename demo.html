@@ -858,8 +858,7 @@
   }
 
   /* ===== BFC phase 1 design polish ===== */
-  #nav-settings, #nav-photo { display: none !important; }
-  .bottom-nav-inner { grid-template-columns: repeat(3, 1fr); }
+  .bottom-nav-inner { grid-template-columns: repeat(5, 1fr); }
   .item-card { padding: 12px; gap: 12px; border-radius: 16px; cursor: pointer; transition: background .15s, transform .1s; }
   .item-card:active { background: var(--bg-card-hover); transform: scale(0.99); }
   .item-card.is-off { opacity: .55; }
@@ -1175,11 +1174,18 @@ html[dir=ltr] .field-label{text-align:left}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500;1,600&display=swap" rel="stylesheet">
 </head>
 <body>
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("bfc_theme_v1")==="light"?"light":"dark")}catch(e){}</script>
 
 <div class="toast" id="toast"></div>
 
 <header class="vtop" id="vtop">
-  <div class="vh-brand"><img class="bfc-brand-logo-img" alt="BFC"><div class="vb-t"><b>BFC</b><small>BRAZILIAN COFFEE STORES</small></div></div>
+  <div class="vh-left">
+    <div class="vh-brand"><img class="bfc-brand-logo-img" alt="BFC"><div class="vb-t"><b>BFC</b><small>BRAZILIAN COFFEE STORES</small></div></div>
+    <button type="button" class="vh-scan" id="vhScan" onclick="openScan()" aria-label="Scan table QR">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 12h1M12 9v1M15 12h1M12 15v1"/></svg>
+      <span class="vh-scan-dot" id="vhScanDot" hidden></span>
+    </button>
+  </div>
   <div class="vh-btns">
     <div class="vlang" id="vlang" role="group" aria-label="Language"><button type="button" data-l="en" onclick="velLang('en')">EN</button><button type="button" data-l="ar" onclick="velLang('ar')">عربي</button></div>
     <a class="vh-pill" href="#" onclick="openPoints();return false"><span data-ar="نقطي" data-en="MY POINTS">نقطي</span></a>
@@ -1209,6 +1215,7 @@ html[dir=ltr] .field-label{text-align:left}
   <div class="vh-scroll"></div>
 </section>
 
+<div id="storyView" style="display:none;">
 <!-- OUR STORY -->
 <section id="ourStory" aria-label="Our Story">
 <style>
@@ -1259,7 +1266,7 @@ html[dir=ltr] .field-label{text-align:left}
 var o=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');o.unobserve(e.target)}})},{rootMargin:'0px 0px -8% 0px',threshold:.08});c.forEach(function(e){o.observe(e)})})();
 </script>
 </section>
-
+</div>
 
 <div class="container">
   <div class="top-brand">
@@ -1339,7 +1346,7 @@ var o=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isInters
     </div>
 
     <div class="categories-strip" id="categoriesStrip"></div>
-    <div style="text-align:center; font-size:11.5px; color:#FCD34D; background:rgba(217,119,36,0.1); border:1px dashed rgba(245,158,11,0.3); border-radius:10px; padding:6px 10px; margin-bottom:12px; font-weight:700;">
+    <div id="feeNote" style="text-align:center; font-size:11.5px; color:#FCD34D; background:rgba(217,119,36,0.1); border:1px dashed rgba(245,158,11,0.3); border-radius:10px; padding:6px 10px; margin-bottom:12px; font-weight:700;">
       * تُضاف رسوم الطلب (<span id="feePctNote">5</span>%) على إجمالي الطلب عند التأكيد
     </div>
     <button type="button" id="pointsBanner" onclick="openPoints()" style="width:100%; margin:10px 0 2px; display:flex; align-items:center; justify-content:space-between; gap:10px; background:linear-gradient(120deg,#6E3411,#3A1B09); border:1px solid rgba(245,158,11,0.35); border-radius:14px; padding:11px 14px; color:#FFF; font-family:inherit; font-size:13.5px; font-weight:700; cursor:pointer;">
@@ -1381,28 +1388,75 @@ var o=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isInters
     </div>
   </div>
 
-  <div id="settingsView" style="display:none; padding-top: 6px;">
-    <div class="section-title">الإعدادات</div>
-    <div class="item-card" style="margin-bottom: 10px;">
-      <div class="item-middle">
-        <div class="item-name">العملة</div>
-        <div class="item-desc">الجنيه المصري (ج.م)</div>
+  <div id="settingsView" style="display:none;">
+    <div class="set-head">
+      <div class="set-title" data-ar="الإعدادات" data-en="SETTINGS">الإعدادات</div>
+      <div class="set-sub" data-ar="حسابك وتفضيلاتك في BFC" data-en="Your BFC account and preferences">حسابك وتفضيلاتك في BFC</div>
+    </div>
+
+    <div class="set-card">
+      <div class="set-profile">
+        <div class="set-avatar" id="setAvatar">B</div>
+        <div class="set-pinfo">
+          <div class="set-pname" id="setNameShow" data-ar="أهلاً بيك" data-en="Welcome">أهلاً بيك</div>
+          <div class="set-pphone" id="setPhoneShow" data-ar="ضيف رقمك عشان النقط" data-en="Add your number for points">ضيف رقمك عشان النقط</div>
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label" data-ar="الاسم" data-en="Name">الاسم</label>
+        <input type="text" id="setName" class="field-input" autocomplete="name" />
+      </div>
+      <div class="field-group">
+        <label class="field-label" data-ar="الموبايل" data-en="Mobile">الموبايل</label>
+        <input type="tel" id="setPhone" class="field-input" inputmode="tel" autocomplete="tel" dir="ltr" />
+      </div>
+      <div class="field-group">
+        <label class="field-label" data-ar="العنوان" data-en="Address">العنوان</label>
+        <input type="text" id="setAddr" class="field-input" autocomplete="street-address" />
+      </div>
+      <button type="button" class="primary-btn" onclick="saveProfile()" data-ar="حفظ البيانات" data-en="SAVE DETAILS">حفظ البيانات</button>
+    </div>
+
+    <div class="set-card">
+      <div class="set-label" data-ar="المظهر" data-en="APPEARANCE">المظهر</div>
+      <div class="set-row">
+        <span data-ar="اللغة" data-en="Language">اللغة</span>
+        <div class="seg" id="setLangSeg">
+          <button type="button" data-l="ar" onclick="velLang('ar')">عربي</button>
+          <button type="button" data-l="en" onclick="velLang('en')">EN</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <span data-ar="الوضع الليلي" data-en="Dark mode">الوضع الليلي</span>
+        <button type="button" class="sw on" id="setThemeSwitch" role="switch" aria-checked="true" onclick="toggleTheme()"><i></i></button>
       </div>
     </div>
-    <div class="item-card" style="margin-bottom: 10px;">
-      <div class="item-middle">
-        <div class="item-name">واتساب استقبال الطلبات</div>
-        <div class="item-desc">01214313680</div>
-      </div>
+
+    <div class="set-card">
+      <div class="set-label" data-ar="نقط الولاء" data-en="LOYALTY POINTS">نقط الولاء</div>
+      <div id="setPoints"></div>
     </div>
-    <div class="item-card" style="margin-bottom: 10px;">
-      <div class="item-middle">
-        <div class="item-name">خانات الصور العشر</div>
-        <div class="item-desc">10 خانات مخصصة لاختيار صورك وحفظها تلقائياً على جهازك</div>
-      </div>
+
+    <div class="set-card">
+      <div class="set-label" data-ar="طلباتك السابقة" data-en="PAST ORDERS">طلباتك السابقة</div>
+      <div id="setOrders"></div>
     </div>
-    <button class="secondary-btn" onclick="resetMenuData()">استعادة الأسعار والأصناف الأصلية</button>
-    <button class="primary-btn" onclick="switchTab('home')">العودة للمنيو</button>
+
+    <div class="set-card">
+      <div class="set-label" data-ar="المتجر" data-en="STORE">المتجر</div>
+      <div class="set-row">
+        <span data-ar="العملة" data-en="Currency">العملة</span>
+        <b data-ar="جنيه (EGP)" data-en="EGP">جنيه (EGP)</b>
+      </div>
+      <div class="set-row">
+        <span data-ar="واتساب الطلبات" data-en="Orders WhatsApp">واتساب الطلبات</span>
+        <b>01214313680</b>
+      </div>
+      <button type="button" class="secondary-btn" onclick="switchTab('photo')" data-ar="خانات الصور العشر" data-en="My 10 photo slots">خانات الصور العشر</button>
+      <button type="button" class="secondary-btn" onclick="resetMenuData()" data-ar="استعادة الأسعار والأصناف الأصلية" data-en="Reset prices and items">استعادة الأسعار والأصناف الأصلية</button>
+    </div>
+
+    <div class="set-foot" data-ar="نسخة تجريبية · BFC" data-en="Demo version · BFC">نسخة تجريبية · BFC</div>
   </div>
 </div>
 
@@ -1568,50 +1622,72 @@ var o=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isInters
   </div>
 </div>
 
-<!-- Bottom Navigation -->
-<nav class="bottom-nav">
+<!-- QR table scan -->
+<div class="modal-backdrop" id="scanModal" onclick="closeModalOnBackdrop(event, 'scanModal')">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <button class="close-btn" onclick="closeScan()">✕</button>
+      <div class="modal-title" data-ar="امسح كود الطاولة" data-en="Scan table code">امسح كود الطاولة</div>
+    </div>
+    <div class="scan-stage">
+      <video id="scanVideo" playsinline muted autoplay></video>
+      <div class="scan-ph" id="scanPh">
+        <svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M7 7h4v4H7zM13 7h4v4h-4zM7 13h4v4H7zM14 14h1M17 13h1M15 17h2"/></svg>
+        <small data-ar="كاميرا الماسح" data-en="Scanner camera">كاميرا الماسح</small>
+      </div>
+      <div class="scan-frame"><span></span><div class="scan-line"></div></div>
+    </div>
+    <div class="scan-status" id="scanStatus" data-ar="وجّه الكاميرا على الكود اللي على الترابيزة" data-en="Point the camera at the code on your table">وجّه الكاميرا على الكود اللي على الترابيزة</div>
+    <button type="button" class="primary-btn" id="scanDemoBtn" onclick="scanDemoCode()" data-ar="مفيش كاميرا؟ جرّب كود تجريبي" data-en="No camera? Use a demo code">مفيش كاميرا؟ جرّب كود تجريبي</button>
+    <button type="button" class="secondary-btn" id="scanClearBtn" onclick="clearTable()" style="display:none;" data-ar="إلغاء الطاولة" data-en="Clear table">إلغاء الطاولة</button>
+  </div>
+</div>
+
+<!-- Bottom Navigation (app-style tab bar) -->
+<nav class="bottom-nav" id="appTabBar" aria-label="App tabs">
   <div class="bottom-nav-inner">
-    <button class="nav-btn" id="nav-settings" onclick="switchTab('settings')">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <button type="button" class="nav-btn" id="nav-settings" onclick="switchTab('settings')">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="3"></circle>
         <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
       </svg>
-      <span>الإعدادات</span>
+      <span data-ar="الإعدادات" data-en="SETTINGS">الإعدادات</span>
     </button>
 
-    <button class="nav-btn" id="nav-search" onclick="switchTab('search')">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <circle cx="11" cy="11" r="8"></circle>
+    <button type="button" class="nav-btn" id="nav-search" onclick="switchTab('search')">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="7.5"></circle>
         <path d="m21 21-4.35-4.35"></path>
       </svg>
-      <span>بحث</span>
+      <span data-ar="بحث" data-en="SEARCH">بحث</span>
     </button>
 
     <div class="cart-center-wrap">
-      <button class="cart-fab" onclick="openCart()" aria-label="السلة">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <button type="button" class="cart-fab" onclick="openCart()" aria-label="السلة">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="9" cy="21" r="1"></circle>
           <circle cx="20" cy="21" r="1"></circle>
           <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
         </svg>
         <span class="badge-count" id="fabCartBadge">0</span>
       </button>
-      <span class="cart-fab-label">السلة</span>
+      <span class="cart-fab-label" data-ar="السلة" data-en="BAG">السلة</span>
     </div>
 
-    <button class="nav-btn" id="nav-photo" onclick="switchTab('photo')">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-        <circle cx="12" cy="13" r="4"></circle>
+    <button type="button" class="nav-btn" id="nav-story" onclick="switchTab('story')">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 5.5A2.5 2.5 0 0 1 5.5 3H12v18H5.5A2.5 2.5 0 0 0 3 23z"></path>
+        <path d="M21 5.5A2.5 2.5 0 0 0 18.5 3H12v18h6.5A2.5 2.5 0 0 1 21 23z"></path>
+        <path d="M8.5 8h1.5M8.5 12h1.5M14 8h1.5M14 12h1.5"></path>
       </svg>
-      <span>صورتك</span>
+      <span data-ar="حكايتنا" data-en="STORY">حكايتنا</span>
     </button>
 
-    <button class="nav-btn active" id="nav-home" onclick="switchTab('home')">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <button type="button" class="nav-btn active" id="nav-home" onclick="switchTab('home')">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"></path>
       </svg>
-      <span>الرئيسية</span>
+      <span data-ar="الرئيسية" data-en="HOME">الرئيسية</span>
     </button>
   </div>
 </nav>
@@ -2745,31 +2821,45 @@ function closeModalOnBackdrop(event, id) {
 }
 
 function switchTab(tab) {
-  ['home', 'photo', 'search', 'settings'].forEach(t => {
-    const btn = document.getElementById('nav-' + t);
+  ['home', 'story', 'search', 'settings', 'photo'].forEach(function (t) {
+    var btn = document.getElementById('nav-' + t);
     if (btn) btn.classList.toggle('active', t === tab);
   });
 
-  const homeContent = document.getElementById('homeContent');
-  const photoView = document.getElementById('photoView');
-  const settingsView = document.getElementById('settingsView');
-  const searchSection = document.getElementById('searchSection');
+  var homeContent = document.getElementById('homeContent');
+  var storyView = document.getElementById('storyView');
+  var photoView = document.getElementById('photoView');
+  var settingsView = document.getElementById('settingsView');
+  var searchSection = document.getElementById('searchSection');
+  var hero = document.getElementById('velHero');
+  var anchor = document.getElementById('menuAnchor');
 
   homeContent.style.display = 'none';
+  if (storyView) storyView.style.display = 'none';
   photoView.style.display = 'none';
   settingsView.style.display = 'none';
   searchSection.style.display = 'none';
+  if (hero) hero.style.display = (tab === 'home') ? '' : 'none';
+  if (anchor) anchor.style.display = (tab === 'home' || tab === 'search') ? '' : 'none';
 
   if (tab === 'settings') {
     settingsView.style.display = 'block';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (typeof bfcRefreshSettings === 'function') bfcRefreshSettings();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    return;
+  }
+
+  if (tab === 'story') {
+    if (storyView) storyView.style.display = 'block';
+    if (typeof bfcArmStory === 'function') bfcArmStory();
+    window.scrollTo({ top: 0, behavior: 'auto' });
     return;
   }
 
   if (tab === 'photo') {
     photoView.style.display = 'block';
     renderPhotoSlots10();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
     return;
   }
 
@@ -2777,7 +2867,8 @@ function switchTab(tab) {
   searchSection.style.display = 'block';
 
   if (tab === 'search') {
-    document.getElementById('searchInput').focus();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    setTimeout(function () { document.getElementById('searchInput').focus(); }, 60);
   } else {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -3480,5 +3571,478 @@ window.addEventListener('appinstalled',function(){b.style.display='none';});})()
   window.addEventListener('load',function(){ var t=document.getElementById('vtop'); if(t) t.classList.toggle('solid',scrollY>40); });
 })();
 </script>
+<style id="bfcTabsStyle">
+/* ===== app tab bar (5 tabs) ===== */
+.bottom-nav{padding-bottom:env(safe-area-inset-bottom)}
+.bottom-nav-inner{height:70px;gap:2px;padding-bottom:6px}
+.nav-btn{gap:6px;font-size:10.5px;padding:0;position:relative;transition:color .25s}
+.nav-btn span{font-family:'Cairo',system-ui,sans-serif;font-weight:600;letter-spacing:.01em;line-height:1}
+.nav-btn svg{transition:transform .28s cubic-bezier(.2,.8,.2,1),filter .3s,stroke-width .2s}
+.nav-btn.active{color:var(--accent-bright)}
+.nav-btn.active svg{transform:translateY(-1.5px) scale(1.08);stroke-width:2.15;filter:drop-shadow(0 0 10px rgba(232,205,142,.55))}
+.nav-btn:active svg{transform:scale(.88)}
+.nav-btn.active::after{content:'';position:absolute;top:2px;left:50%;transform:translateX(-50%);width:22px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--gold2),transparent);box-shadow:0 0 10px rgba(232,205,142,.5)}
+.cart-fab-label{font-size:10.5px;font-weight:600;letter-spacing:.01em}
+#bfcInstall{bottom:calc(84px + env(safe-area-inset-bottom))!important}
+
+/* ===== views ===== */
+#storyView{background:#050403;min-height:100svh;padding-bottom:86px}
+#storyView #ourStory{padding-top:78px}
+#photoView{padding-top:84px!important;padding-bottom:26px}
+
+/* ===== settings page ===== */
+#settingsView{padding-top:82px;padding-bottom:26px}
+.set-head{padding:2px 2px 16px}
+.set-title{font-family:var(--serif);font-weight:700;font-size:clamp(26px,7.6vw,34px);letter-spacing:.1em;background:linear-gradient(180deg,#F4E2B2 0%,#C8A15A 58%,#8A6228 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.set-sub{font-size:12.5px;color:var(--text-muted);margin-top:6px;font-family:'Cairo',sans-serif}
+.set-card{background:var(--bg-card);border:1px solid var(--border);border-radius:18px;padding:14px 14px 15px;margin-bottom:11px}
+.set-label{font-family:var(--serif);font-size:10.5px;letter-spacing:.24em;color:var(--accent-bright);margin-bottom:11px}
+.set-profile{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.set-avatar{width:52px;height:52px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:21px;font-weight:700;color:#1a1208;background:linear-gradient(135deg,#E8CD8E,#B88A3E);box-shadow:0 6px 18px rgba(200,161,90,.22)}
+.set-pinfo{min-width:0}
+.set-pname{font-size:16.5px;font-weight:800;color:var(--text-main);font-family:'Cairo',sans-serif}
+.set-pphone{font-size:12.5px;color:var(--text-muted);margin-top:4px;direction:ltr;text-align:start;font-family:'Cairo',sans-serif}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px dashed var(--border);font-size:13.5px;font-family:'Cairo',sans-serif}
+.set-row:first-of-type{border-top:0}
+.set-row > b{font-weight:700;color:var(--text-muted);font-size:12.5px;direction:ltr}
+.seg{display:inline-flex;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:none;color:var(--text-muted);font-family:'Cairo',sans-serif;font-weight:700;font-size:12.5px;padding:6px 15px;border-radius:999px;cursor:pointer;transition:.25s}
+.seg button.on{background:linear-gradient(135deg,#E8CD8E,#B88A3E);color:#1a1208}
+.sw{width:48px;height:28px;flex:none;border-radius:999px;border:1px solid var(--border);background:rgba(255,255,255,.06);position:relative;cursor:pointer;transition:background .25s;direction:ltr}
+.sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#8f8168;transition:transform .25s,background .25s}
+.sw.on{background:linear-gradient(135deg,#E8CD8E,#B88A3E);border-color:transparent}
+.sw.on i{transform:translateX(20px);background:#1a1208}
+.set-points-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.set-points-big{font-family:var(--serif);font-size:32px;font-weight:700;color:var(--accent-bright);line-height:1}
+.set-points-big small{font-family:'Cairo',sans-serif;font-size:11px;color:var(--text-muted);font-weight:600;margin-inline-start:6px}
+.set-mini-btn{border:1px solid var(--border);background:rgba(255,255,255,.03);color:var(--accent-bright);font-family:'Cairo',sans-serif;font-weight:700;font-size:12px;padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.set-empty{font-size:12.5px;color:var(--text-muted);line-height:1.8;font-family:'Cairo',sans-serif}
+.set-order{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px dashed var(--border);font-family:'Cairo',sans-serif}
+.set-order:first-child{border-top:0;padding-top:0}
+.set-order .o-main{min-width:0}
+.set-order .o-t{font-size:13px;font-weight:700;color:var(--text-main)}
+.set-order .o-s{font-size:11.5px;color:var(--text-muted);margin-top:3px;line-height:1.6}
+.set-order .o-p{font-size:13px;font-weight:800;color:var(--accent-bright);white-space:nowrap}
+.set-foot{text-align:center;font-size:11px;color:var(--text-muted);opacity:.75;margin-top:14px;font-family:'Cairo',sans-serif}
+#settingsView .field-group{margin-bottom:10px}
+#settingsView .primary-btn{margin-top:4px}
+
+
+/* ===== QR scan button + scanner ===== */
+.vtop .vh-left{display:flex;align-items:center;gap:8px;min-width:0}
+.vh-scan{position:relative;width:34px;height:34px;flex:none;border-radius:12px;border:1px solid var(--border);background:rgba(14,11,8,.86);color:var(--gold2);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .2s,border-color .25s,color .25s}
+.vh-scan:active{transform:scale(.92)}
+.vh-scan.on{color:#1a1208;background:linear-gradient(135deg,#E8CD8E,#B88A3E);border-color:transparent}
+.vh-scan-dot{position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:#22C55E;border:2px solid #050403}
+.scan-stage{position:relative;width:100%;aspect-ratio:1/1;max-height:46vh;border-radius:18px;overflow:hidden;background:radial-gradient(circle at 50% 45%,#161009,#080605 70%);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+#scanVideo{width:100%;height:100%;object-fit:cover;display:none}
+.scan-ph{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--text-muted);opacity:.75}
+.scan-ph small{font-family:'Cairo',sans-serif;font-size:11.5px}
+.scan-frame{position:absolute;inset:14%;border-radius:18px;pointer-events:none}
+.scan-frame::before,.scan-frame::after,.scan-frame span::before,.scan-frame span::after{content:'';position:absolute;width:26px;height:26px;border:2px solid var(--gold2);border-radius:6px}
+.scan-frame::before{top:0;left:0;border-right:0;border-bottom:0}
+.scan-frame::after{top:0;right:0;border-left:0;border-bottom:0}
+.scan-frame span::before{bottom:0;left:0;border-right:0;border-top:0}
+.scan-frame span::after{bottom:0;right:0;border-left:0;border-top:0}
+.scan-line{position:absolute;left:10%;right:10%;height:2px;background:linear-gradient(90deg,transparent,var(--gold2),transparent);box-shadow:0 0 14px rgba(232,205,142,.7);animation:scanY 2.6s ease-in-out infinite}
+@keyframes scanY{0%,100%{top:16%}50%{top:84%}}
+.scan-status{text-align:center;font-size:13px;color:var(--text-muted);font-family:'Cairo',sans-serif;line-height:1.7;margin-bottom:12px;min-height:22px}
+.scan-status.ok{color:#86EFAC;font-weight:700}
+.scan-status.err{color:#FCA5A5}
+html[data-theme="light"] .vh-scan{background:rgba(255,253,248,.92);color:#8A5A1E;border-color:rgba(160,120,70,.3)}
+html[data-theme="light"] .vh-scan.on{background:linear-gradient(135deg,#C8A15A,#8A6228);color:#FFF8EC}
+html[data-theme="light"] .vh-scan-dot{border-color:#F7EFE2}
+html[data-theme="light"] .scan-stage{background:radial-gradient(circle at 50% 45%,#F3E7D3,#E7D6BC 70%)}
+
+/* ===== light theme ===== */
+html[data-theme="light"]{--bg-main:#F7EFE2;--bg-card:#FFFDF8;--bg-card-hover:#F4E8D5;--text-main:#2A1B0F;--text-muted:#7C6A54;--border:rgba(160,120,70,.30);--accent:#A9702A;--accent-bright:#A85F16;--accent-soft:rgba(180,96,26,.10);--gold:#A9702A;--gold2:#8A5A1E}
+html[data-theme="light"] body{background:#F7EFE2;color:#2A1B0F}
+html[data-theme="light"] .vtop.solid{background:rgba(247,239,226,.94);border-bottom-color:rgba(160,120,70,.22)}
+html[data-theme="light"] .vtop .vh-pill{background:rgba(255,253,248,.92);color:#6B4A22;border-color:rgba(160,120,70,.3)}
+html[data-theme="light"] .vtop .vh-pill.fill{background:linear-gradient(135deg,#C8A15A,#8A6228);color:#FFF8EC}
+html[data-theme="light"] .vlang{background:rgba(255,253,248,.92);border-color:rgba(160,120,70,.3)}
+html[data-theme="light"] .vlang button{color:#7C6A54}
+html[data-theme="light"] .bottom-nav,html[data-theme="light"] .bottom-nav-inner{background:rgba(255,253,248,.97)!important;border-color:rgba(160,120,70,.25)!important}
+html[data-theme="light"] .nav-btn{color:#8A7660}
+html[data-theme="light"] .nav-btn.active{color:#A85F16}
+html[data-theme="light"] .cart-fab{background:linear-gradient(135deg,#C8A15A,#8A6228);border-color:#F7EFE2;color:#FFF8EC}
+html[data-theme="light"] .cart-fab-label{color:#8A7660}
+html[data-theme="light"] .search-input{background:#FFFDF8!important;color:#2A1B0F;border-color:rgba(160,120,70,.3)!important}
+html[data-theme="light"] .search-input::placeholder{color:#9A866C}
+html[data-theme="light"] .cat-label{background:rgba(160,120,70,.07);color:#7C6A54;border-color:rgba(160,120,70,.25)}
+html[data-theme="light"] .vi-orb{background:radial-gradient(circle at 50% 40%,#FFFBF2,#EFE1CB 72%);box-shadow:inset 0 0 0 1px rgba(160,120,70,.35),0 10px 22px rgba(120,90,50,.12)}
+html[data-theme="light"] .vi-name{color:#2A1B0F}
+html[data-theme="light"] .vi-price{color:#8A5A1E}
+html[data-theme="light"] .vi-add{color:#8A5A1E;border-color:rgba(160,120,70,.4)}
+html[data-theme="light"] #feeNote{color:#8A5A1E;background:rgba(200,161,90,.14);border-color:rgba(160,120,70,.35)}
+html[data-theme="light"] #pointsBanner{background:linear-gradient(120deg,#F6E7C9,#EBD6AF)!important;border-color:rgba(160,120,70,.4)!important;color:#4A3013!important}
+html[data-theme="light"] #pointsBanner *{color:#4A3013!important}
+html[data-theme="light"] .modal-sheet{background:#FFFDF8;color:#2A1B0F;border-color:rgba(160,120,70,.25)}
+html[data-theme="light"] .modal-title{color:#2A1B0F}
+html[data-theme="light"] .close-btn{color:#7C6A54;background:rgba(160,120,70,.10)}
+html[data-theme="light"] .field-input,html[data-theme="light"] .field-textarea,html[data-theme="light"] .field-select{background:#FFF9EF;color:#2A1B0F;border-color:rgba(160,120,70,.3)}
+html[data-theme="light"] .field-label{color:#7C6A54}
+html[data-theme="light"] .primary-btn{background:linear-gradient(135deg,#C8A15A,#8A6228);color:#FFF8EC}
+html[data-theme="light"] .secondary-btn{background:rgba(160,120,70,.09);color:#5A4227;border-color:rgba(160,120,70,.3)}
+html[data-theme="light"] .set-card{background:#FFFDF8;box-shadow:0 6px 20px rgba(120,90,50,.07)}
+html[data-theme="light"] .seg{background:rgba(160,120,70,.08)}
+html[data-theme="light"] .sw:not(.on){background:rgba(160,120,70,.14)}
+html[data-theme="light"] .sw:not(.on) i{background:#B8A78E}
+html[data-theme="light"] .set-mini-btn{background:rgba(160,120,70,.08);color:#8A5A1E}
+html[data-theme="light"] .set-title{background:linear-gradient(180deg,#B4791F 0%,#8A5A1E 60%,#6B4212 100%);-webkit-background-clip:text;background-clip:text}
+html[data-theme="light"] .item-thumb:not(:has(img)){background:rgba(160,120,70,.08)}
+html[data-theme="light"] .cart-item,html[data-theme="light"] .cart-row{background:#FFF9EF;border-color:rgba(160,120,70,.25)}
+</style>
+
+<script id="bfcTabsJs">
+(function () {
+  var PROFILE_KEY = 'bfc_profile_v1', ORDERS_KEY = 'bfc_orders_v1', THEME_KEY = 'bfc_theme_v1';
+  function $(id) { return document.getElementById(id); }
+  function val(id) { var e = $(id); return e ? e.value : ''; }
+  function isEn() { return document.documentElement.lang === 'en'; }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  /* ---------- theme ---------- */
+  window.bfcApplyTheme = function (t) {
+    var light = t === 'light';
+    document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark');
+    try { localStorage.setItem(THEME_KEY, light ? 'light' : 'dark'); } catch (e) {}
+    var sw = $('setThemeSwitch');
+    if (sw) { sw.classList.toggle('on', !light); sw.setAttribute('aria-checked', light ? 'false' : 'true'); }
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', light ? '#F7EFE2' : '#120B07');
+  };
+  window.toggleTheme = function () {
+    var light = document.documentElement.getAttribute('data-theme') === 'light';
+    window.bfcApplyTheme(light ? 'dark' : 'light');
+  };
+  try { window.bfcApplyTheme(localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark'); } catch (e) {}
+
+  /* ---------- profile ---------- */
+  function getProfile() {
+    try { var p = JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}'); return (p && typeof p === 'object') ? p : {}; } catch (e) { return {}; }
+  }
+  function savedPhone() {
+    var p = getProfile();
+    if (p.phone) return p.phone;
+    try { return localStorage.getItem('bfc_phone') || ''; } catch (e) { return ''; }
+  }
+  function renderProfile() {
+    var p = getProfile();
+    if ($('setName') && !$('setName').value) $('setName').value = p.name || '';
+    if ($('setPhone') && !$('setPhone').value) $('setPhone').value = p.phone || savedPhone() || '';
+    if ($('setAddr') && !$('setAddr').value) $('setAddr').value = p.addr || '';
+    var nm = (p.name || '').trim();
+    var nameEl = $('setNameShow');
+    if (nameEl) nameEl.textContent = nm || (isEn() ? 'Welcome' : 'أهلاً بيك');
+    var ph = (p.phone || savedPhone() || '').trim();
+    var phEl = $('setPhoneShow');
+    if (phEl) phEl.textContent = ph || (isEn() ? 'Add your number for points' : 'ضيف رقمك عشان النقط');
+    var av = $('setAvatar');
+    if (av) av.textContent = (nm ? nm.charAt(0) : 'B').toUpperCase();
+  }
+  window.saveProfile = function () {
+    var p = {
+      name: (val('setName') || '').trim(),
+      phone: (val('setPhone') || '').trim(),
+      addr: (val('setAddr') || '').trim()
+    };
+    var ph = p.phone;
+    if (ph && typeof window.normPhone === 'function') ph = window.normPhone(ph);
+    if (p.phone && !ph) { if (window.showToast) showToast(isEn() ? 'Enter a valid mobile (01xxxxxxxxx)' : 'اكتب رقم موبايل صحيح (01xxxxxxxxx)'); return; }
+    p.phone = ph || '';
+    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); } catch (e) {}
+    try { if (p.phone) localStorage.setItem('bfc_phone', p.phone); } catch (e) {}
+    var c = (function () { try { return (typeof chk !== 'undefined') ? chk : null; } catch (e) { return null; } })();
+    if (c) {
+      if (p.name) c.name = p.name;
+      if (p.phone) c.phone = p.phone;
+      if (p.addr) c.addr = p.addr;
+    }
+    renderProfile();
+    renderPoints();
+    if (window.showToast) showToast(isEn() ? 'Saved' : 'تم حفظ بياناتك');
+  };
+
+  /* ---------- past orders (this device) ---------- */
+  window.saveOrderLocally = function (order) {
+    try {
+      var arr = JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]');
+      if (!Array.isArray(arr)) arr = [];
+      var items = Array.isArray(order.items) ? order.items : [];
+      arr.unshift({
+        at: Date.now(),
+        type: order.order_type || '',
+        names: items.map(function (i) { return i.name + ' × ' + i.qty; }).slice(0, 4),
+        count: items.reduce(function (s, i) { return s + (Number(i.qty) || 0); }, 0),
+        total: order.total || 0
+      });
+      localStorage.setItem(ORDERS_KEY, JSON.stringify(arr.slice(0, 20)));
+    } catch (e) {}
+  };
+  if (typeof window.saveOrderToSupabase === 'function') {
+    var _sos = window.saveOrderToSupabase;
+    window.saveOrderToSupabase = function (order) {
+      try { window.saveOrderLocally(order); } catch (e) {}
+      return _sos.apply(this, arguments);
+    };
+  }
+  function renderOrders() {
+    var el = $('setOrders'); if (!el) return;
+    var arr = [];
+    try { arr = JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]'); } catch (e) {}
+    if (!Array.isArray(arr) || !arr.length) {
+      el.innerHTML = '<div class="set-empty">' + (isEn()
+        ? 'No orders from this device yet. Your next order will show up here with its total.'
+        : 'لسه مفيش طلبات من الجهاز ده. أول أوردر هتعمله هيظهر هنا بإجماليه.') + '</div>';
+      return;
+    }
+    var df = isEn() ? 'en-GB' : 'ar-EG';
+    el.innerHTML = arr.slice(0, 5).map(function (o) {
+      var d = new Date(o.at);
+      var when = d.toLocaleDateString(df, { day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString(df, { hour: '2-digit', minute: '2-digit' });
+      var names = (o.names || []).join(isEn() ? ', ' : '، ');
+      return '<div class="set-order"><div class="o-main"><div class="o-t">' + esc(o.type || (isEn() ? 'Order' : 'أوردر')) + ' · ' + o.count + (isEn() ? ' items' : ' صنف') + '</div>'
+        + '<div class="o-s">' + esc(when) + (names ? ' · ' + esc(names) : '') + '</div></div>'
+        + '<div class="o-p">' + esc(o.total) + ' ' + (isEn() ? 'EGP' : 'ج.م') + '</div></div>';
+    }).join('');
+  }
+
+  /* ---------- loyalty points ---------- */
+  function renderPoints() {
+    var el = $('setPoints'); if (!el) return;
+    var ph = savedPhone();
+    if (!ph) {
+      el.innerHTML = '<div class="set-empty">' + (isEn()
+        ? 'Add your mobile above to see your points balance.'
+        : 'ضيف رقم موبايلك فوق عشان تشوف رصيد نقطك.') + '</div>';
+      return;
+    }
+    el.innerHTML = '<div class="set-empty">' + (isEn() ? 'Loading...' : 'جاري التحميل...') + '</div>';
+    var run = function () {
+      window.ptsRpc(ph).then(function (bal) {
+        if (!bal || !bal.ok) throw new Error('bad');
+        var b = Number(bal.balance) || 0;
+        el.innerHTML = '<div class="set-points-row"><div class="set-points-big">' + b + '<small>' + (isEn() ? 'pts' : 'نقطة') + '</small></div>'
+          + '<button type="button" class="set-mini-btn" onclick="openPoints()">' + (isEn() ? 'Details' : 'التفاصيل') + '</button></div>';
+      }).catch(function () {
+        el.innerHTML = '<div class="set-empty">' + (isEn() ? 'Could not load points, try again.' : 'تعذر تحميل النقط، جرب تاني.') + '</div>';
+      });
+    };
+    if (typeof window.ptsRpc === 'function') run();
+    else el.innerHTML = '<div class="set-empty">' + (isEn() ? 'Points are unavailable right now.' : 'النقط مش متاحة دلوقتي.') + '</div>';
+  }
+
+  /* ---------- language UI sync ---------- */
+  function syncLangUi() {
+    var lang = document.documentElement.lang === 'en' ? 'en' : 'ar';
+    var seg = $('setLangSeg');
+    if (seg) Array.prototype.forEach.call(seg.querySelectorAll('button'), function (b) {
+      b.classList.toggle('on', b.getAttribute('data-l') === lang);
+    });
+    var en = lang === 'en';
+    if ($('setName')) $('setName').placeholder = en ? 'Your name' : 'اسمك';
+    if ($('setPhone')) $('setPhone').placeholder = '01xxxxxxxxx';
+    if ($('setAddr')) $('setAddr').placeholder = en ? 'Street, building, floor' : 'الشارع، العمارة، الدور';
+    var sw = $('setThemeSwitch');
+    if (sw) {
+      var light = document.documentElement.getAttribute('data-theme') === 'light';
+      sw.classList.toggle('on', !light);
+      sw.setAttribute('aria-checked', light ? 'false' : 'true');
+    }
+  }
+  if (typeof window.velLang === 'function') {
+    var _vl = window.velLang;
+    window.velLang = function (l) {
+      _vl(l);
+      syncLangUi();
+      setTimeout(function () { renderProfile(); renderOrders(); renderPoints(); }, 60);
+    };
+  }
+
+  /* ---------- story reveal ---------- */
+  var storyArmed = false;
+  window.bfcArmStory = function () {
+    if (storyArmed) return;
+    storyArmed = true;
+    var cards = document.querySelectorAll('#ourStory .os-card');
+    Array.prototype.forEach.call(cards, function (el, i) {
+      setTimeout(function () { el.classList.add('in'); }, 80 * i);
+    });
+  };
+
+  /* ---------- refresh on tab open ---------- */
+  window.bfcRefreshSettings = function () {
+    syncLangUi();
+    renderProfile();
+    renderOrders();
+    renderPoints();
+  };
+
+
+  /* ---------- QR table scan ---------- */
+  var TABLE_KEY = 'bfc_table_v1';
+  var _stream = null, _detector = null, _scanTimer = 0;
+  try { window.BFC_TABLE = localStorage.getItem(TABLE_KEY) || ''; } catch (e) { window.BFC_TABLE = ''; }
+
+  function T(ar, en) { return isEn() ? en : ar; }
+
+  function CHK() { try { return (typeof chk !== 'undefined') ? chk : null; } catch (e) { return null; } }
+
+  function paintTable() {
+    var btn = $('vhScan'), dot = $('vhScanDot'), clr = $('scanClearBtn');
+    var has = !!window.BFC_TABLE;
+    if (btn) btn.classList.toggle('on', has);
+    if (dot) dot.hidden = !has;
+    if (clr) clr.style.display = has ? 'block' : 'none';
+  }
+
+  window.setTable = function (n, quiet) {
+    window.BFC_TABLE = String(n);
+    try { localStorage.setItem(TABLE_KEY, window.BFC_TABLE); } catch (e) {}
+    var c = CHK();
+    if (c) {
+      c.type = 'داخل الكافيه';
+      if (!c.name || /^ترابيزة/.test(c.name)) c.name = 'ترابيزة ' + n;
+    }
+    paintTable();
+    if (!quiet && window.showToast) showToast(T('تم مسح الكود · ترابيزة ' + n, 'Table ' + n + ' scanned'));
+  };
+
+  window.clearTable = function () {
+    window.BFC_TABLE = '';
+    try { localStorage.removeItem(TABLE_KEY); } catch (e) {}
+    var c = CHK();
+    if (c && /^ترابيزة/.test(c.name || '')) c.name = '';
+    paintTable();
+    if (window.showToast) showToast(T('تم إلغاء الطاولة', 'Table cleared'));
+  };
+
+  function stopCamera() {
+    if (_scanTimer) { clearInterval(_scanTimer); _scanTimer = 0; }
+    if (_stream) { try { _stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} _stream = null; }
+    var v = $('scanVideo');
+    if (v) { try { v.pause(); } catch (e) {} v.srcObject = null; v.style.display = 'none'; }
+    var ph = $('scanPh');
+    if (ph) ph.style.display = 'flex';
+  }
+
+  function scanStatus(msg, cls) {
+    var el = $('scanStatus');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'scan-status' + (cls ? ' ' + cls : '');
+  }
+
+  window.closeScan = function () {
+    stopCamera();
+    if (window.closeModal) closeModal('scanModal');
+  };
+
+  window.scanDemoCode = function () {
+    var n = 7;
+    setTable(n, true);
+    scanStatus(T('تم مسح الكود · ترابيزة ' + n, 'Scanned · table ' + n), 'ok');
+    setTimeout(function () { window.closeScan(); }, 850);
+  };
+
+  function parseTable(text) {
+    if (!text) return null;
+    var m = String(text).match(/[?&](?:table|t)=([0-9]{1,3})/i);
+    if (m) return m[1];
+    m = String(text).match(/([0-9]{1,3})/);
+    return m ? m[1] : null;
+  }
+
+  function scanFound(n) {
+    setTable(n, true);
+    scanStatus(T('تم مسح الكود · ترابيزة ' + n, 'Scanned · table ' + n), 'ok');
+    stopCamera();
+    setTimeout(function () { window.closeScan(); }, 850);
+  }
+
+  function loadJsQr() {
+    return new Promise(function (res, rej) {
+      if (window.jsQR) return res();
+      var sc = document.createElement('script');
+      sc.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
+      sc.onload = function () { window.jsQR ? res() : rej(new Error('no jsQR')); };
+      sc.onerror = function () { rej(new Error('load')); };
+      document.head.appendChild(sc);
+      setTimeout(function () { if (!window.jsQR) rej(new Error('timeout')); }, 8000);
+    });
+  }
+
+  function startJsQr(v) {
+    scanStatus(T('جاري تجهيز الماسح...', 'Preparing the scanner...'));
+    loadJsQr().then(function () {
+      var canvas = document.createElement('canvas');
+      var ctx = canvas.getContext('2d', { willReadFrequently: true });
+      scanStatus(T('وجّه الكاميرا على الكود اللي على الترابيزة', 'Point the camera at the code on your table'));
+      _scanTimer = setInterval(function () {
+        if (!v || v.readyState < 2 || !v.videoWidth) return;
+        var w = Math.min(v.videoWidth, 520);
+        var h = Math.round(v.videoHeight * w / v.videoWidth);
+        canvas.width = w; canvas.height = h;
+        var img;
+        try { ctx.drawImage(v, 0, 0, w, h); img = ctx.getImageData(0, 0, w, h); } catch (e) { return; }
+        var code = null;
+        try { code = window.jsQR(img.data, w, h, { inversionAttempts: 'dontInvert' }); } catch (e) {}
+        if (code && code.data) {
+          var n = parseTable(code.data);
+          if (n) scanFound(n);
+        }
+      }, 420);
+    }).catch(function () {
+      scanStatus(T('مش قادر أجهز الماسح، استخدم الكود التجريبي', 'Could not start the scanner, use the demo code'), 'err');
+    });
+  }
+
+  window.openScan = function () {
+    if (window.openModal) openModal('scanModal'); else $('scanModal').classList.add('open');
+    scanStatus(T('وجّه الكاميرا على الكود اللي على الترابيزة', 'Point the camera at the code on your table'));
+    paintTable();
+    var v = $('scanVideo'), ph = $('scanPh');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      scanStatus(T('الكاميرا مش متاحة هنا، استخدم الكود التجريبي', 'Camera is not available here, use the demo code'), 'err');
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+      .then(function (stream) {
+        _stream = stream;
+        if (!v) return;
+        v.srcObject = stream;
+        v.style.display = 'block';
+        if (ph) ph.style.display = 'none';
+        v.play().catch(function () {});
+        if (typeof window.BarcodeDetector === 'function') {
+          try { _detector = new window.BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { _detector = null; }
+        }
+        if (_detector) {
+          _scanTimer = setInterval(function () {
+            _detector.detect(v).then(function (codes) {
+              if (codes && codes.length) {
+                var n = parseTable(codes[0].rawValue);
+                if (n) scanFound(n);
+              }
+            }).catch(function () {});
+          }, 500);
+        } else {
+          startJsQr(v);
+        }
+      })
+      .catch(function () {
+        scanStatus(T('مش قادر أفتح الكاميرا، استخدم الكود التجريبي', 'Cannot open the camera, use the demo code'), 'err');
+      });
+  };
+
+  paintTable();
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncLangUi);
+  else syncLangUi();
+  setTimeout(syncLangUi, 400);
+})();
+</script>
+
 </body>
 </html>
