@@ -1638,6 +1638,9 @@ var o=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isInters
       <div class="scan-frame"><span></span><div class="scan-line"></div></div>
     </div>
     <div class="scan-status" id="scanStatus" data-ar="وجّه الكاميرا على الكود اللي على الترابيزة" data-en="Point the camera at the code on your table">وجّه الكاميرا على الكود اللي على الترابيزة</div>
+    <button type="button" class="primary-btn" id="scanRetryBtn" onclick="openScan()" style="display:none;margin-bottom:8px;" data-ar="حاول تاني" data-en="Try again">حاول تاني</button>
+    <input type="file" id="scanFile" accept="image/*" capture="environment" style="display:none" onchange="scanFromPhoto(this)">
+    <button type="button" class="secondary-btn" id="scanPhotoBtn" onclick="document.getElementById('scanFile').click()" style="display:none;margin-bottom:8px;" data-ar="صوّر الكود بدل الكاميرا الحية" data-en="Take a photo of the code instead">صوّر الكود بدل الكاميرا الحية</button>
     <button type="button" class="primary-btn" id="scanDemoBtn" onclick="scanDemoCode()" data-ar="مفيش كاميرا؟ جرّب كود تجريبي" data-en="No camera? Use a demo code">مفيش كاميرا؟ جرّب كود تجريبي</button>
     <button type="button" class="secondary-btn" id="scanClearBtn" onclick="clearTable()" style="display:none;" data-ar="إلغاء الطاولة" data-en="Clear table">إلغاء الطاولة</button>
   </div>
@@ -3919,6 +3922,7 @@ html[data-theme="light"] .cart-item,html[data-theme="light"] .cart-row{backgroun
   };
 
   function stopCamera() {
+    _scanRun++; _scanDecoding = false;
     if (_scanTimer) { clearInterval(_scanTimer); _scanTimer = 0; }
     if (_stream) { try { _stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} _stream = null; }
     var v = $('scanVideo');
@@ -3961,79 +3965,155 @@ html[data-theme="light"] .cart-item,html[data-theme="light"] .cart-row{backgroun
     setTimeout(function () { window.closeScan(); }, 850);
   }
 
+  var _scanRun = 0, _scanDecoding = false, _canvas = null, _ctx = null;
+
   function loadJsQr() {
     return new Promise(function (res, rej) {
       if (window.jsQR) return res();
-      var sc = document.createElement('script');
-      sc.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
-      sc.onload = function () { window.jsQR ? res() : rej(new Error('no jsQR')); };
-      sc.onerror = function () { rej(new Error('load')); };
-      document.head.appendChild(sc);
-      setTimeout(function () { if (!window.jsQR) rej(new Error('timeout')); }, 8000);
+      if (window.jsQR) return res();
+      var urls = ['jsqr.min.js', 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js', 'https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'];
+      (function next(i) {
+        if (i >= urls.length) return rej(new Error('load'));
+        var sc = document.createElement('script');
+        sc.src = urls[i];
+        sc.onload = function () { window.jsQR ? res() : next(i + 1); };
+        sc.onerror = function () { next(i + 1); };
+        document.head.appendChild(sc);
+      })(0);
     });
   }
 
-  function startJsQr(v) {
-    scanStatus(T('جاري تجهيز الماسح...', 'Preparing the scanner...'));
-    loadJsQr().then(function () {
-      var canvas = document.createElement('canvas');
-      var ctx = canvas.getContext('2d', { willReadFrequently: true });
-      scanStatus(T('وجّه الكاميرا على الكود اللي على الترابيزة', 'Point the camera at the code on your table'));
-      _scanTimer = setInterval(function () {
-        if (!v || v.readyState < 2 || !v.videoWidth) return;
-        var w = Math.min(v.videoWidth, 520);
-        var h = Math.round(v.videoHeight * w / v.videoWidth);
-        canvas.width = w; canvas.height = h;
-        var img;
-        try { ctx.drawImage(v, 0, 0, w, h); img = ctx.getImageData(0, 0, w, h); } catch (e) { return; }
-        var code = null;
-        try { code = window.jsQR(img.data, w, h, { inversionAttempts: 'dontInvert' }); } catch (e) {}
-        if (code && code.data) {
-          var n = parseTable(code.data);
-          if (n) scanFound(n);
-        }
-      }, 420);
-    }).catch(function () {
-      scanStatus(T('مش قادر أجهز الماسح، استخدم الكود التجريبي', 'Could not start the scanner, use the demo code'), 'err');
-    });
+  function decodeFrame(source, sw, sh, maxW) {
+    if (!window.jsQR || !sw || !sh) return null;
+    var w = Math.min(sw, maxW || 640), h = Math.round(sh * w / sw);
+    if (!_canvas) { _canvas = document.createElement('canvas'); _ctx = _canvas.getContext('2d', { willReadFrequently: true }); }
+    _canvas.width = w; _canvas.height = h;
+    var img;
+    try { _ctx.drawImage(source, 0, 0, w, h); img = _ctx.getImageData(0, 0, w, h); } catch (e) { return null; }
+    var code = null;
+    try { code = window.jsQR(img.data, w, h, { inversionAttempts: 'attemptBoth' }); } catch (e) {}
+    return code && code.data ? code.data : null;
+  }
+
+  function showScanTools(show) {
+    var a = $('scanRetryBtn'), b = $('scanPhotoBtn');
+    if (a) a.style.display = show === 'retry' ? 'block' : 'none';
+    if (b) b.style.display = 'block';
+  }
+
+  function inAppBrowser() {
+    return /FBAN|FBAV|Instagram|WhatsApp|Line\/|Snapchat|TikTok|MicroMessenger|; wv\)/i.test(navigator.userAgent || '');
+  }
+
+  function camError(err) {
+    var n = err && err.name || '';
+    if (window.isSecureContext === false) return T('الكاميرا محتاجة رابط آمن (https). افتح الصفحة من الرابط الأصلي.', 'The camera needs a secure (https) page. Open the original link.');
+    if (n === 'NotAllowedError' || n === 'PermissionDeniedError' || n === 'SecurityError')
+      return inAppBrowser()
+        ? T('المتصفح الداخلي مانع الكاميرا. افتح الرابط في Chrome، أو صوّر الكود بزرار الصورة تحت.', 'This in-app browser blocks the camera. Open the link in Chrome, or use the photo button below.')
+        : T('إذن الكاميرا مرفوض. اضغط على القفل جنب الرابط، اسمح بالكاميرا، وبعدين اضغط حاول تاني.', 'Camera permission was denied. Tap the lock next to the address, allow Camera, then tap Try again.');
+    if (n === 'NotFoundError' || n === 'DevicesNotFoundError' || n === 'OverconstrainedError')
+      return T('مفيش كاميرا متاحة على الجهاز.', 'No camera was found on this device.');
+    if (n === 'NotReadableError' || n === 'TrackStartError' || n === 'AbortError')
+      return T('الكاميرا مشغولة بتطبيق تاني. اقفله وحاول تاني.', 'The camera is busy in another app. Close it and try again.');
+    return T('مش قادر أفتح الكاميرا (' + (n || 'خطأ') + '). جرّب زرار الصورة.', 'Cannot open the camera (' + (n || 'error') + '). Try the photo button.');
+  }
+
+  function getStream() {
+    var tries = [
+      { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+      { video: { facingMode: 'environment' }, audio: false },
+      { video: true, audio: false }
+    ];
+    return (function next(i, lastErr) {
+      if (i >= tries.length) return Promise.reject(lastErr);
+      return navigator.mediaDevices.getUserMedia(tries[i]).catch(function (e) {
+        if (e && (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError' || e.name === 'SecurityError' || e.name === 'NotReadableError')) throw e;
+        return next(i + 1, e);
+      });
+    })(0, null);
+  }
+
+  function startLoop(v, run) {
+    var detector = null;
+    if (typeof window.BarcodeDetector === 'function') {
+      try { detector = new window.BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { detector = null; }
+    }
+    loadJsQr().catch(function () {});
+    var fails = 0;
+    scanStatus(T('وجّه الكاميرا على الكود اللي على الترابيزة', 'Point the camera at the code on your table'));
+    _scanTimer = setInterval(function () {
+      if (run !== _scanRun) return;
+      if (_scanDecoding || !v || v.readyState < 2 || !v.videoWidth) return;
+      _scanDecoding = true;
+      var done = function (text) {
+        _scanDecoding = false;
+        if (text && run === _scanRun) { var n = parseTable(text); if (n) scanFound(n); }
+      };
+      var viaJs = function () { done(decodeFrame(v, v.videoWidth, v.videoHeight, 640)); };
+      if (detector && fails < 3) {
+        detector.detect(v).then(function (codes) {
+          if (codes && codes.length) done(codes[0].rawValue); else viaJs();
+        }).catch(function () { fails++; viaJs(); });
+      } else viaJs();
+    }, 300);
   }
 
   window.openScan = function () {
     if (window.openModal) openModal('scanModal'); else $('scanModal').classList.add('open');
-    scanStatus(T('وجّه الكاميرا على الكود اللي على الترابيزة', 'Point the camera at the code on your table'));
+    stopCamera();
+    var run = ++_scanRun;
     paintTable();
+    showScanTools('none');
     var v = $('scanVideo'), ph = $('scanPh');
+    scanStatus(T('جاري فتح الكاميرا...', 'Opening the camera...'));
+    if (window.isSecureContext === false) { scanStatus(camError({ name: 'SecurityError' }), 'err'); showScanTools('retry'); return; }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      scanStatus(T('الكاميرا مش متاحة هنا، استخدم الكود التجريبي', 'Camera is not available here, use the demo code'), 'err');
+      scanStatus(inAppBrowser()
+        ? T('المتصفح الداخلي مش بيدعم الكاميرا. افتح الرابط في Chrome، أو استخدم زرار الصورة.', 'This in-app browser has no camera support. Open the link in Chrome, or use the photo button.')
+        : T('المتصفح ده مش بيدعم الكاميرا. استخدم زرار الصورة تحت.', 'This browser has no camera support. Use the photo button below.'), 'err');
+      showScanTools('retry');
       return;
     }
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
-      .then(function (stream) {
-        _stream = stream;
-        if (!v) return;
-        v.srcObject = stream;
-        v.style.display = 'block';
-        if (ph) ph.style.display = 'none';
-        v.play().catch(function () {});
-        if (typeof window.BarcodeDetector === 'function') {
-          try { _detector = new window.BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { _detector = null; }
-        }
-        if (_detector) {
-          _scanTimer = setInterval(function () {
-            _detector.detect(v).then(function (codes) {
-              if (codes && codes.length) {
-                var n = parseTable(codes[0].rawValue);
-                if (n) scanFound(n);
-              }
-            }).catch(function () {});
-          }, 500);
-        } else {
-          startJsQr(v);
-        }
-      })
-      .catch(function () {
-        scanStatus(T('مش قادر أفتح الكاميرا، استخدم الكود التجريبي', 'Cannot open the camera, use the demo code'), 'err');
-      });
+    getStream().then(function (stream) {
+      if (run !== _scanRun) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+      _stream = stream;
+      v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.muted = true;
+      v.srcObject = stream;
+      v.style.display = 'block';
+      if (ph) ph.style.display = 'none';
+      var p = v.play(); if (p && p.catch) p.catch(function () {});
+      showScanTools('none');
+      startLoop(v, run);
+      setTimeout(function () {
+        if (run === _scanRun && v && !v.videoWidth) { scanStatus(T('الكاميرا فتحت بس مفيش صورة. اضغط حاول تاني.', 'Camera opened but no picture. Tap Try again.'), 'err'); showScanTools('retry'); }
+      }, 4000);
+    }).catch(function (err) {
+      if (run !== _scanRun) return;
+      scanStatus(camError(err), 'err');
+      showScanTools('retry');
+    });
+  };
+
+  window.scanFromPhoto = function (input) {
+    var f = input && input.files && input.files[0];
+    if (!f) return;
+    scanStatus(T('جاري قراءة الصورة...', 'Reading the photo...'));
+    var done = function (img, w, h, revoke) {
+      loadJsQr().then(function () {
+        var text = decodeFrame(img, w, h, 1400);
+        if (!text) text = decodeFrame(img, w, h, 800);
+        if (revoke) revoke();
+        var n = text && parseTable(text);
+        if (n) scanFound(n);
+        else scanStatus(T('ما لقيتش كود في الصورة. قرّب وصوّر الكود لوحده.', 'No code found in the photo. Get closer and shoot the code alone.'), 'err');
+      }).catch(function () { scanStatus(T('مش قادر أجهز القارئ. استخدم الكود التجريبي.', 'Could not load the reader. Use the demo code.'), 'err'); });
+    };
+    var url = URL.createObjectURL(f), im = new Image();
+    im.onload = function () { done(im, im.naturalWidth, im.naturalHeight, function () { URL.revokeObjectURL(url); }); };
+    im.onerror = function () { URL.revokeObjectURL(url); scanStatus(T('الصورة مش مقروءة.', 'Could not read the photo.'), 'err'); };
+    im.src = url;
+    input.value = '';
   };
 
   paintTable();
