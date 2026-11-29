@@ -1172,6 +1172,24 @@ html[dir=ltr] .field-label{text-align:left}
 @media(max-width:480px){.vb-t small{display:none}.vtop{padding:10px 10px}.vtop .vh-pill{padding:7px 9px;font-size:8.5px;letter-spacing:.06em}.vlang button{padding:5px 8px;font-size:10px}.vtop .vh-brand img{width:28px;height:28px}.vb-t b{font-size:17px}.vtop .vh-btns{gap:5px}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500;1,600&display=swap" rel="stylesheet">
+<style id="bfcCupStyle">
+.cat-cup{display:flex;align-items:center;gap:14px;margin:2px 0 16px;padding:12px 14px;border-radius:20px;background:linear-gradient(120deg,#2A1810,#160D08 70%);border:1px solid rgba(200,161,90,.28);position:relative;overflow:hidden}
+.cat-cup::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 84% 50%,rgba(245,158,11,.18),transparent 62%);pointer-events:none}
+.cat-cup img{width:76px;height:76px;border-radius:50%;object-fit:cover;border:2px solid rgba(232,205,142,.7);box-shadow:0 0 0 4px rgba(232,205,142,.07),0 8px 20px rgba(0,0,0,.55);flex:0 0 auto;position:relative;z-index:1}
+.cat-cup .cc-t{display:flex;flex-direction:column;gap:4px;position:relative;z-index:1}
+.cat-cup .cc-t b{font-family:var(--serif);font-size:16px;letter-spacing:.08em;color:#F6E3B8}
+.cat-cup .cc-t span{font-size:11.5px;color:var(--text-muted);line-height:1.5}
+[data-theme="light"] .cat-cup{background:linear-gradient(120deg,#FBEFDD,#F3E1C6);border-color:rgba(180,140,70,.35)}
+[data-theme="light"] .cat-cup .cc-t b{color:#5A3A18}
+</style>
+<style id="bfcRoundPhoto">
+.vi-orb{overflow:hidden!important;border-radius:50%!important;box-shadow:0 0 0 2px #C8A15A,0 0 0 5px rgba(200,161,90,.14),0 12px 30px rgba(0,0,0,.6)!important;background:#0c0906!important}
+.vi-orb::before{display:none!important}
+.vi-orb img{-webkit-mask-image:none!important;mask-image:none!important;border-radius:50%!important}
+.vi-orb svg{border-radius:0}
+@media(hover:hover){.vi:hover .vi-orb,.vi:focus-visible .vi-orb{box-shadow:0 0 0 2px #E8CD8E,0 0 0 7px rgba(232,205,142,.18),0 0 40px rgba(232,205,142,.4)!important}}
+.vi.spot .vi-orb{box-shadow:0 0 0 2px #E8CD8E,0 0 0 7px rgba(232,205,142,.18),0 0 36px rgba(232,205,142,.4)!important}
+</style>
 </head>
 <body>
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("bfc_theme_v1")==="light"?"light":"dark")}catch(e){}</script>
@@ -1799,30 +1817,44 @@ const defaultMenuItems = [
   { id: 'monster-mango', name: 'مونستر مانجو لوكو', desc: 'مونستر بنكهة المانجو الاستوائية', category: 'monster', featured: false, icon: 'can', image: '', sizes: [{ label: 'علبة', price: 65 }] },
   { id: 'monster-zero', name: 'مونستر زيرو ألترا', desc: 'مونستر بدون سكر بنكهة منعشة', category: 'monster', featured: false, icon: 'can', image: '', sizes: [{ label: 'علبة', price: 65 }] },
 
-  { id: 'inside-coffee', name: 'انسايد كوفي', desc: 'كيك غني بصوص القهوة', category: 'desserts', featured: false, icon: 'cake', image: '', sizes: [{ label: 'قطعة', price: 90 }] },
-  { id: 'inside-nutella', name: 'انسايد صوص نوتيلا', desc: 'كيك محشو ومغطى بصوص النوتيلا', category: 'desserts', featured: false, icon: 'cake', image: '', sizes: [{ label: 'قطعة', price: 88 }] },
-  { id: 'fudge-caramel', name: 'فادج صوص كراميل', desc: 'كيك فادج مع صوص الكراميل', category: 'desserts', featured: false, icon: 'cake', image: '', sizes: [{ label: 'قطعة', price: 73 }] },
-  { id: 'inside-pistachio', name: 'انسايد صوص فستق', desc: 'كيك بصوص الفستق', category: 'desserts', featured: false, icon: 'cake', image: '', sizes: [{ label: 'قطعة', price: 112 }] },
-  { id: 'berry-mousse', name: 'موس توت', desc: 'موس التوت الطازج', category: 'desserts', featured: false, icon: 'cake', image: '', sizes: [{ label: 'قطعة', price: 73 }] },
-  { id: 'mango-mousse', name: 'موس مانجو', desc: 'موس المانجو الاستوائي', category: 'desserts', featured: false, icon: 'cake', image: '', sizes: [{ label: 'قطعة', price: 103 }] },
-  { id: 'molten-dubai', name: 'مولتن دبي', desc: 'خليط كنافة فستق مع صوص شوكليت', category: 'desserts', featured: false, icon: 'cake', image: '', sizes: [{ label: 'قطعة', price: 96 }] },
-  { id: 'tiramisu', name: 'تيراميسو', desc: 'تيراميسو إيطالي كلاسيك', category: 'desserts', featured: false, icon: 'cake', image: '', sizes: [{ label: 'قطعة', price: 89 }] },
-  { id: 'pistachio-mousse', name: 'موس فستق', desc: 'موس الفستق الغني', category: 'desserts', featured: false, icon: 'cake', image: '', sizes: [{ label: 'قطعة', price: 87 }] },
-  { id: 'molten-cake', name: 'مولتن كيك', desc: 'مولتن كيك بصوص النوتيلا أو بالآيس كريم', category: 'desserts', featured: false, icon: 'cake', image: '', sizes: [{ label: 'صوص نوتيلا', price: 76 }, { label: 'آيس كريم', price: 109 }] },
-  { id: 'charisma-cake', name: 'كاريزما كيك', desc: 'كيك كاريزما بالشوكولاتة', category: 'desserts', featured: false, icon: 'cake', image: '', sizes: [{ label: 'قطعة', price: 73 }] },
-  { id: 'brownies', name: 'براونيز بصوص النوتيلا أو آيس كريم', desc: 'براونيز غني بالشوكولاتة', category: 'desserts', featured: false, icon: 'cake', image: '', sizes: [{ label: 'نوتيلا', price: 82 }, { label: 'آيس كريم', price: 88 }] },
-  { id: 'cinnabon-vanilla', name: 'سينابون فانيليا', desc: 'نوتيلا أو كراميل أو فستق أو توت أو لوتس', category: 'desserts', featured: false, icon: 'cake', image: '', sizes: [{ label: 'عادي', price: 79 }, { label: 'سبيشيال', price: 82 }] },
-  { id: 'supreme-dessert', name: 'سوبريم حلويات', desc: 'نوتيلا أو لوتس أو فستق', category: 'desserts', featured: false, icon: 'cake', image: '', sizes: [{ label: 'نوتيلا/لوتس', price: 67 }, { label: 'فستق', price: 87 }] },
-  { id: 'cheesecake-slice', name: 'تشيز كيك', desc: 'فستق، توت، كراميل، فراولة، لوتس', category: 'desserts', featured: false, icon: 'cake', image: '', sizes: [{ label: 'قطعة', price: 99 }] },
-  { id: 'jars-dessert', name: 'جارز', desc: 'مالتيزرز، أوريو، توت، فراولة', category: 'desserts', featured: false, icon: 'cake', image: '', sizes: [{ label: 'جار', price: 64 }] },
-  { id: 'fresh-bowl', name: 'فريش بول', desc: 'فواكه وكريمة طازجة', category: 'desserts', featured: false, icon: 'cake', image: '', sizes: [{ label: 'بولة', price: 61 }] },
-  { id: 'despacito', name: 'ديسباسيتو', desc: 'كيك شوكولاتة بطبقات غنية', category: 'desserts', featured: false, icon: 'cake', image: '', sizes: [{ label: 'صغير', price: 35 }, { label: 'كبير', price: 62 }] },
-  { id: 'croissant-waffle', name: 'كرواسون وافل', desc: 'كراميل، شوكليت، توت، فراولة أو آيس كريم', category: 'desserts', featured: false, icon: 'cake', image: '', sizes: [{ label: 'قطعة', price: 85 }] },
-  { id: 'fruit-cake', name: 'فروت كيك', desc: 'كيك بالفاكهة الطازجة', category: 'desserts', isNew: true, featured: false, icon: 'cake', image: '', sizes: [{ label: 'قطعة', price: 83 }] },
-  { id: 'mango-cake', name: 'مانجو كيك', desc: 'كيك المانجو', category: 'desserts', isNew: true, featured: false, icon: 'cake', image: '', sizes: [{ label: 'قطعة', price: 83 }] },
-  { id: 'kinder-cake', name: 'كيندر كيك', desc: 'كيك بنكهة الكيندر', category: 'desserts', isNew: true, featured: false, icon: 'cake', image: '', sizes: [{ label: 'قطعة', price: 103 }] },
-  { id: 'lotus-cake', name: 'لوتس كيك', desc: 'كيك بصوص اللوتس', category: 'desserts', featured: false, icon: 'cake', image: '', sizes: [{ label: 'قطعة', price: 78 }] },
-  { id: 'san-sebastian', name: 'سان سبستيان تشيز كيك أسباني', desc: 'سان سبستيان مخبوز طازج', category: 'desserts', featured: false, icon: 'cake', image: '', sizes: [{ label: 'قطعة', price: 80 }] },
+  { id: 'cheesecake-strawberry', name: 'تشيز كيك فراولة', desc: 'تشيز كيك كريمي بصوص الفراولة', category: 'desserts', featured: false, icon: 'cake', image: 'img/p-strawberry.webp', sizes: [{ label: 'قطعة', price: 99 }] },
+  { id: 'choco-choco-cake', name: 'كيك شوكولاتة', desc: 'كيك شوكولاتة بصوص الشوكولاتة', category: 'desserts', featured: false, icon: 'cake', image: 'img/p-choco.webp', sizes: [{ label: 'قطعة', price: 95 }] },
+  { id: 'nutella-cake', name: 'كيك نوتيلا', desc: 'كيك بصوص النوتيلا', category: 'desserts', featured: false, icon: 'cake', image: 'img/p-nutella.webp', sizes: [{ label: 'قطعة', price: 68 }] },
+  { id: 'cheesecake-caramel', name: 'تشيز كيك كراميل', desc: 'تشيز كيك بصوص الكراميل', category: 'desserts', featured: false, icon: 'cake', image: 'img/p-caramel.webp', sizes: [{ label: 'قطعة', price: 99 }] },
+  { id: 'inside-coffee', name: 'السادة كوفي', desc: 'كيك بصوص القهوة', category: 'desserts', featured: false, icon: 'cake', image: 'img/inside-coffee.webp', sizes: [{ label: 'قطعة', price: 90 }] },
+  { id: 'fudge-walnut', name: 'فادج عين جمل', desc: 'فادج بصوص الكراميل وعين الجمل', category: 'desserts', featured: false, icon: 'cake', image: 'img/fudge-walnut.webp', sizes: [{ label: 'قطعة', price: 83 }] },
+  { id: 'berry-mousse', name: 'موس توت', desc: 'موس التوت الطازج', category: 'desserts', featured: false, icon: 'cake', image: 'img/berry-mousse.webp', sizes: [{ label: 'قطعة', price: 93 }] },
+  { id: 'latte-cake', name: 'لات كيك', desc: 'كيك طبقات بكريمة القهوة', category: 'desserts', featured: false, icon: 'cake', image: 'img/latte-cake.webp', sizes: [{ label: 'قطعة', price: 93 }] },
+  { id: 'jars-dessert', name: 'جارز', desc: 'مالتيزرز، أوريو، توت، فراولة', category: 'desserts', featured: false, icon: 'cake', image: 'img/jars-dessert.webp', sizes: [{ label: 'جار', price: 64 }] },
+  { id: 'inside-nutella', name: 'السادة صوص نوتيلا', desc: 'كيك محشو ومغطى بصوص النوتيلا', category: 'desserts', featured: false, icon: 'cake', image: 'img/inside-nutella.webp', sizes: [{ label: 'قطعة', price: 88 }] },
+  { id: 'inside-pistachio', name: 'السادة صوص فستق', desc: 'كيك بصوص الفستق', category: 'desserts', featured: false, icon: 'cake', image: 'img/inside-pistachio.webp', sizes: [{ label: 'قطعة', price: 102 }] },
+  { id: 'mango-mousse', name: 'موس مانجو', desc: 'موس المانجو الاستوائي', category: 'desserts', featured: false, icon: 'cake', image: 'img/mango-mousse.webp', sizes: [{ label: 'قطعة', price: 102 }] },
+  { id: 'cinnabon-vanilla', name: 'سيامون فانيليا', desc: 'نوتيلا أو كراميل أو فستق أو توت أو لوتس', category: 'desserts', featured: false, icon: 'cake', image: 'img/cinnabon-vanilla.webp', sizes: [{ label: 'عادي', price: 79 }, { label: 'سبيشيال', price: 81 }] },
+  { id: 'fresh-bowl', name: 'فريش بول', desc: 'فواكه وكريمة طازجة', category: 'desserts', featured: false, icon: 'cake', image: 'img/fresh-bowl.webp', sizes: [{ label: 'بولة', price: 61 }] },
+  { id: 'molten-dubai', name: 'مولتن دبي', desc: 'خليط كنافة فستق مع صوص شوكليت', category: 'desserts', featured: false, icon: 'cake', image: 'img/molten-dubai.webp', sizes: [{ label: 'قطعة', price: 96 }] },
+  { id: 'tiramisu', name: 'تيراميسو', desc: 'تيراميسو إيطالي كلاسيك', category: 'desserts', featured: false, icon: 'cake', image: 'img/tiramisu.webp', sizes: [{ label: 'قطعة', price: 89 }] },
+  { id: 'pistachio-mousse', name: 'موس فستق', desc: 'موس الفستق الغني', category: 'desserts', featured: false, icon: 'cake', image: 'img/pistachio-mousse.webp', sizes: [{ label: 'قطعة', price: 67 }] },
+  { id: 'supreme-dessert', name: 'سوبريم حلويات', desc: 'نوتيلا أو لوتس أو فستق', category: 'desserts', featured: false, icon: 'cake', image: 'img/supreme-dessert.webp', sizes: [{ label: 'نوتيلا/لوتس', price: 67 }, { label: 'فستق', price: 87 }] },
+  { id: 'despacito', name: 'ديسباسيتو', desc: 'كيك شوكولاتة بطبقات غنية', category: 'desserts', featured: false, icon: 'cake', image: 'img/despacito.webp', sizes: [{ label: 'صغير', price: 35 }, { label: 'كبير', price: 65 }] },
+  { id: 'molten-cake', name: 'مولتن كيك', desc: 'مولتن كيك بصوص النوتيلا أو بالآيس كريم', category: 'desserts', featured: false, icon: 'cake', image: 'img/molten-cake.webp', sizes: [{ label: 'صوص نوتيلا', price: 76 }, { label: 'آيس كريم', price: 109 }] },
+  { id: 'charisma-cake', name: 'كاريزما كيك', desc: 'كيك كاريزما بالشوكولاتة', category: 'desserts', featured: false, icon: 'cake', image: 'img/charisma-cake.webp', sizes: [{ label: 'قطعة', price: 73 }] },
+  { id: 'brownies', name: 'براونيز بصوص النوتيلا أو آيس كريم', desc: 'براونيز غني بالشوكولاتة', category: 'desserts', featured: false, icon: 'cake', image: 'img/brownies.webp', sizes: [{ label: 'نوتيلا', price: 82 }, { label: 'آيس كريم', price: 88 }] },
+  { id: 'cheesecake-plain', name: 'تشيز كيك سادة', desc: 'تشيز كيك كريمي سادة', category: 'desserts', featured: false, icon: 'cake', image: 'img/cheesecake-plain.webp', sizes: [{ label: 'قطعة', price: 68 }] },
+  { id: 'croissant-waffle', name: 'كرواسون وافل', desc: 'كراميل، شوكليت، توت، فراولة أو آيس كريم', category: 'desserts', featured: false, icon: 'cake', image: 'img/croissant-waffle.webp', sizes: [{ label: 'قطعة', price: 85 }] },
+  { id: 'country-cake', name: 'كيك بلدي', desc: 'كيك بلدي سادة طازج', category: 'desserts', featured: false, icon: 'cake', image: 'img/country-cake.webp', sizes: [{ label: 'قطعة', price: 73 }] },
+  { id: 'hall-cake', name: 'هال كيك', desc: 'سور كريم أو كوفي', category: 'desserts', featured: false, icon: 'cake', image: 'img/hall-cake.webp', sizes: [{ label: 'قطعة', price: 55 }] },
+  { id: 'notcha-cake', name: 'نوتشا كيك', desc: 'كيك شوكولاتة بندق', category: 'desserts', featured: false, icon: 'cake', image: 'img/notcha-cake.webp', sizes: [{ label: 'قطعة', price: 73 }] },
+  { id: 'san-sebastian', name: 'سان سبستيان تشيز كيك أسباني', desc: 'سان سبستيان مخبوز طازج', category: 'desserts', featured: false, icon: 'cake', image: 'img/san-sebastian.webp', sizes: [{ label: 'قطعة', price: 80 }] },
+  { id: 'carrot-cake', name: 'كاروت كيك', desc: 'كيك الجزر بكريمة الجبن', category: 'desserts', featured: false, icon: 'cake', image: 'img/carrot-cake.webp', sizes: [{ label: 'قطعة', price: 79 }] },
+  { id: 'cadbury-cake', name: 'كادبوري كيك', desc: 'كيك بشوكولاتة كادبوري', category: 'desserts', featured: false, icon: 'cake', image: 'img/cadbury-cake.webp', sizes: [{ label: 'قطعة', price: 73 }] },
+  { id: 'lotus-cake', name: 'لوتس كيك', desc: 'كيك بصوص اللوتس', category: 'desserts', featured: false, icon: 'cake', image: 'img/lotus-cake.webp', sizes: [{ label: 'قطعة', price: 78 }] },
+  { id: 'galaxy-cake', name: 'جلاكسى كيك', desc: 'كيك بشوكولاتة جلاكسى', category: 'desserts', featured: false, icon: 'cake', image: 'img/galaxy-cake.webp', sizes: [{ label: 'قطعة', price: 80 }] },
+  { id: 'ruby-cake', name: 'روبي كيك شوكلت', desc: 'كيك شوكليت مع كريمة التوت والفراولة', category: 'desserts', featured: false, icon: 'cake', image: 'img/ruby-cake.webp', sizes: [{ label: 'قطعة', price: 103 }] },
+  { id: 'kinder-cake', name: 'كيندر كويك', desc: 'كيك بنكهة الكيندر', category: 'desserts', featured: false, icon: 'cake', image: 'img/kinder-cake.webp', sizes: [{ label: 'قطعة', price: 103 }] },
+  { id: 'mango-cake', name: 'مانجو كيك', desc: 'كيك المانجو', category: 'desserts', featured: false, icon: 'cake', image: 'img/mango-cake.webp', sizes: [{ label: 'قطعة', price: 83 }] },
+  { id: 'fruit-cake', name: 'فروت كيك', desc: 'كيك بالفاكهة الطازجة', category: 'desserts', featured: false, icon: 'cake', image: 'img/fruit-cake.webp', sizes: [{ label: 'قطعة', price: 83 }] },
+  { id: 'special-cheesecake', name: 'اسبيشيال تشيز كيك', desc: 'نوتيلا أو لوتس أو توت', category: 'desserts', featured: false, icon: 'cake', image: 'img/special-cheesecake.webp', sizes: [{ label: 'قطعة', price: 99 }] },
+  { id: 'mini-cheesecake-strawberry', name: 'ميني تشيز كيك فراولة', desc: 'تشيز كيك صغير بصوص الفراولة', category: 'desserts', featured: false, icon: 'cake', image: 'img/mini-cheesecake-strawberry.webp', sizes: [{ label: 'قطعة', price: 68 }] },
   { id: 'extra-topping', name: 'صوص أو بولة آيس كريم إضافية', desc: 'شوكلت، توت، فراولة، نوتيلا، كراميل أو بولة آيس كريم', category: 'desserts', featured: false, icon: 'cake', image: '', sizes: [{ label: 'إضافة', price: 25 }] },
 
   { id: 'amrit', name: 'أمريت', desc: 'بسكويت بالعسل والسوداني', category: 'breakfast', featured: false, icon: 'bakery', image: '', sizes: [{ label: 'قطعة', price: 38 }] },
@@ -2122,6 +2154,11 @@ function renderFeatured() {
   `).join('');
 }
 
+function catCupHtml(catId){
+  if (catId === 'hot') return '<div class="cat-cup"><img src="img/cup-hot.webp" alt="BFC hot cup" loading="lazy" decoding="async"><div class="cc-t"><b data-ar="سخن · BFC" data-en="HOT · BFC">سخن · BFC</b><span data-ar="قهوتنا البرازيلية في فنجان BFC" data-en="Our Brazilian coffee, in the BFC cup">قهوتنا البرازيلية في فنجان BFC</span></div></div>';
+  if (catId === 'cold') return '<div class="cat-cup"><img src="img/cup-cold.webp" alt="BFC iced cup" loading="lazy" decoding="async"><div class="cc-t"><b data-ar="بارد · BFC" data-en="COLD · BFC">بارد · BFC</b><span data-ar="اللوجو بتاعنا على كوباية الآيس" data-en="Our logo on the iced cup">اللوجو بتاعنا على كوباية الآيس</span></div></div>';
+  return '';
+}
 function renderMenu() {
   const rawQuery = document.getElementById('searchInput').value.trim();
   const container = document.getElementById('menuSectionsContainer');
@@ -2184,6 +2221,7 @@ function renderMenu() {
             <span>${cat.label}</span>
             <span class="count-pill">${catItems.length}</span>
           </div>
+          ${catCupHtml(cat.id)}
           <div class="items-list">
             ${catItems.map(renderItemCard).join('')}
           </div>
@@ -2201,6 +2239,7 @@ function renderMenu() {
       <span>${activeCatObj.label}</span>
       <span class="count-pill">${filtered.length} صنف</span>
     </div>
+    ${catCupHtml(activeCatObj.id)}
     <div class="items-list">
       ${filtered.map(renderItemCard).join('')}
     </div>
@@ -2881,7 +2920,8 @@ renderCategories();
 renderFeatured();
 renderMenu();
 updateCartBadges();
-loadMenuFromDb();
+// DEMO BUILD: keep the demo menu local so it never mirrors the live DB
+try{ localStorage.removeItem('bfc_menu_cache_v3'); }catch(e){}
 loadSettingsFromDb();
 
 // ================= 10 CUSTOM PHOTO SLOTS ("صورتك") + AI ENHANCE ON DOWNLOAD =================
@@ -3439,7 +3479,22 @@ window.addEventListener('appinstalled',function(){b.style.display='none';});})()
 'coffee-hazelnut-beans':['Hazelnut Coffee','Ground coffee with roasted hazelnut flavour'],
 'honey-plain-jar':['Natural Honey (Plain)','Jar of pure natural BFC honey'],
 'nescafe-classic-jar':['Nescafé Classic (Jar)','Instant Nescafé Classic in a BFC glass jar'],
-'honey-nuts-jar':['Honey with Nuts','Jar of natural honey with premium nuts']
+'honey-nuts-jar':['Honey with Nuts','Jar of natural honey with premium nuts'],
+'fudge-walnut':['Fudge Walnut Cake','Fudge cake with caramel sauce and walnuts'],
+'latte-cake':['Latte Cake','Layered cake with coffee cream'],
+'cheesecake-plain':['Plain Cheesecake','Creamy plain cheesecake'],
+'country-cake':['Country Cake','Fresh plain country cake'],
+'hall-cake':['Hall Cake','Sour cream or coffee'],
+'notcha-cake':['Notcha Cake','Chocolate hazelnut cake'],
+'choco-choco-cake':['Chocolate Cake','Chocolate cake with chocolate sauce'],
+'carrot-cake':['Carrot Cake','Carrot cake with cream cheese'],
+'cadbury-cake':['Cadbury Cake','Cadbury chocolate cake'],
+'galaxy-cake':['Galaxy Cake','Galaxy chocolate cake'],
+'ruby-cake':['Ruby Chocolate Cake','Chocolate cake with berry and strawberry cream'],
+'cheesecake-strawberry':['Strawberry Cheesecake','Creamy cheesecake with strawberry sauce'],
+'cheesecake-caramel':['Caramel Cheesecake','Cheesecake with caramel sauce'],
+'mini-cheesecake-strawberry':['Mini Strawberry Cheesecake','Small cheesecake with strawberry sauce'],
+'nutella-cake':['Nutella Cake','Cake with Nutella sauce'],
   };
   var SZ={'سينجل':'Single','دبل':'Double','صغير':'Small','وسط':'Medium','كبير':'Large','كوب':'Cup','عادي':'Regular','جار':'Jar','برطمان':'Jar','علبة':'Box','زجاجة':'Bottle','قطعة':'Piece','وجبة':'Meal','سبيشيال':'Special','فراخ':'Chicken','لحم':'Beef','راب':'Wrap','ساندوتش':'Sandwich','فطيرة':'Pie','إضافة':'Extra','بولة':'Scoop','آيس كريم':'Ice cream','ميكس جبن':'Mixed cheese','فستق':'Pistachio','نوتيلا':'Nutella','نوتيلا/لوتس':'Nutella/Lotus','صوص نوتيلا':'Nutella sauce','100 جرام':'100 g','200 جرام':'200 g','ربع كيلو':'250 g','نصف كيلو':'500 g','كيلو':'1 kg'};
   var CAT={'الكل':'All','سخن':'Hot','بارد':'Cold','عصائر':'Juices','مونستر':'Monster','حلويات':'Desserts','فطار':'Breakfast','ساندوتشات':'Sandwiches','بن':'Coffee Beans'};
@@ -3570,7 +3625,7 @@ window.addEventListener('appinstalled',function(){b.style.display='none';});})()
   if(typeof renderMenu==='function') arm();
   document.title='BFC | نسخة تجريبية';
   // category labels: translate via DOM translator using CAT
-  apply(false); if(isEn()){ try{ renderCategories(); renderMenu(); }catch(e){} }
+  apply(false); try{ renderCategories(); renderMenu(); }catch(e){}
   window.addEventListener('load',function(){ var t=document.getElementById('vtop'); if(t) t.classList.toggle('solid',scrollY>40); });
 })();
 </script>
