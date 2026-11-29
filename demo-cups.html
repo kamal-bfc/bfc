@@ -1258,11 +1258,11 @@ html[dir=ltr] .field-label{text-align:left}
   </div>
   <div class="vh-stage" aria-hidden="true">
     <script src="demo-img-1.js"></script><script src="demo-img-2.js"></script>
-    <video class="bcv" id="vhCup" muted playsinline preload="auto" autoplay poster="cup-first.webp?v=6" aria-hidden="true"><source src="cup-pour.webm?v=6" type="video/webm"><source src="cup-pour.mp4?v=6" type="video/mp4"></video>
+    <video class="bcv" id="vhCup" muted playsinline preload="auto" autoplay poster="cup-first.webp?v=7" aria-hidden="true"><source src="cup-pour.webm?v=7" type="video/webm"><source src="cup-pour.mp4?v=7" type="video/mp4"></video>
     <script>(function(){var v=document.getElementById("vhCup");v.muted=true;
-      if(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches){v.removeAttribute("autoplay");v.poster="cup-last.webp?v=6";return;}
-      v.addEventListener("ended",function(){v.poster="cup-last.webp?v=6"});
-      var p=v.play&&v.play();if(p&&p.catch)p.catch(function(){v.poster="cup-last.webp?v=6"});
+      if(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches){v.removeAttribute("autoplay");v.poster="cup-last.webp?v=7";return;}
+      v.addEventListener("ended",function(){v.poster="cup-last.webp?v=7"});
+      var p=v.play&&v.play();if(p&&p.catch)p.catch(function(){v.poster="cup-last.webp?v=7"});
       v.parentNode.addEventListener("click",function(){if(v.ended||v.paused){v.currentTime=0;v.play&&v.play().catch(function(){});}});
     })();</script>
     <style>.bcv{position:absolute;left:50%;top:0;height:100%;width:auto;aspect-ratio:1/1;transform:translateX(-50%);display:block;object-fit:contain;background:#000;-webkit-mask-image:radial-gradient(closest-side,#000 90%,transparent 100%);mask-image:radial-gradient(closest-side,#000 90%,transparent 100%)}@media(max-width:600px){.bcv{height:84%;top:8%}}</style>
@@ -1414,17 +1414,63 @@ var o=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isInters
   <h3 data-ar="فناجين BFC" data-en="BFC cups">فناجين BFC</h3>
   <p class="sub" data-ar="فناجين وأطباق المحل" data-en="The shop's cups and saucers">فناجين وأطباق المحل</p>
   <div class="bc-grid" id="bcGrid"></div>
+  <div class="bc-cap" data-ar="اطلب فنجالك الخاص" data-en="Order your own cup">اطلب فنجالك الخاص</div>
 </section>
 <script>
 (function(){
-  var d=[['مج','Mug'],['فنجان','Cup'],['كابتشينو','Cappuccino'],['فنجان وسط','Medium cup'],['إسبريسو','Espresso']];
+  var d=window.BFC_CUP_NAMES=[['مج','Mug'],['فنجان','Cup'],['كابتشينو','Cappuccino'],['فنجان وسط','Medium cup'],['إسبريسو','Espresso']];
   var g=document.getElementById('bcGrid'),h='';
-  d.forEach(function(x,i){h+='<button class="bc-cup" style="--i:'+i+'" aria-label="'+x[0]+'"><img src="shopcup-'+(i+1)+'.webp?v=6" alt="'+x[0]+'" loading="lazy" decoding="async"><i></i><span class="nm" data-ar="'+x[0]+'" data-en="'+x[1]+'">'+x[0]+'</span></button>';});
+  d.forEach(function(x,i){h+='<button class="bc-cup" style="--i:'+i+'" aria-label="'+x[0]+'"><img src="shopcup-'+(i+1)+'.webp?v=7" alt="'+x[0]+'" loading="lazy" decoding="async"><i></i><span class="nm" data-ar="'+x[0]+'" data-en="'+x[1]+'">'+x[0]+'</span></button>';});
   g.innerHTML=h;
   var sec=document.getElementById('bcCups');
-  g.addEventListener('click',function(e){var b=e.target.closest('.bc-cup');if(!b)return;b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit');});
+  g.addEventListener('click',function(e){var b=e.target.closest('.bc-cup');if(!b)return;b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit');var n=[].indexOf.call(g.children,b)+1;setTimeout(function(){bcOpen(n)},260);});
   if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){sec.classList.add('in');io.disconnect();}})},{threshold:.25});io.observe(sec);}else sec.classList.add('in');
 })();
+</script>
+
+<style>
+.bc-cap{text-align:center;margin:10px 0 0;font-size:15px;font-weight:800;color:var(--accent-bright);letter-spacing:.2px}
+#bcSheet{position:fixed;inset:0;z-index:9999;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.66)}
+#bcSheet.open{display:flex}
+#bcSheet .bs{width:100%;max-width:520px;background:#120a06;border:1px solid rgba(232,205,142,.35);border-radius:24px 24px 0 0;padding:14px 18px 22px;text-align:center;animation:bsUp .28s ease;direction:rtl}
+@keyframes bsUp{from{transform:translateY(40px);opacity:0}}
+#bcSheet .bs img{width:62%;max-width:230px;aspect-ratio:1/1;-webkit-mask-image:radial-gradient(closest-side,#000 88%,transparent 100%);mask-image:radial-gradient(closest-side,#000 88%,transparent 100%)}
+#bcSheet .bn{font-size:20px;font-weight:800;color:#f1e2bd;margin:2px 0 10px}
+#bcSheet .br{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;margin:8px 0;border-radius:16px;background:#1d120b;border:1px solid rgba(232,205,142,.22);color:#f1e2bd;font-weight:700}
+#bcSheet .br b{color:var(--accent-bright)}
+#bcSheet .br button{width:38px;height:38px;border-radius:50%;border:0;background:var(--accent-bright,#e8cd8e);color:#1a0f08;font-size:22px;font-weight:800;cursor:pointer}
+#bcSheet .bp{font-size:11px;color:#c9a96a;opacity:.85;margin-top:6px}
+#bcSheet .bx{position:absolute;top:10px;left:14px;background:none;border:0;color:#e9d9b8;font-size:26px;cursor:pointer}
+</style>
+<div id="bcSheet" onclick="if(event.target===this)bcClose()"><div class="bs" style="position:relative"><button class="bx" onclick="bcClose()" aria-label="close">×</button><img id="bsImg" alt=""><div class="bn" id="bsName"></div><div id="bsRows"></div><div class="bp" data-ar="الأسعار دي مؤقتة وهتتعدل" data-en="Temporary prices, will be updated">الأسعار دي مؤقتة وهتتعدل</div></div></div>
+<script>
+/* ===== EDIT HERE: PLACEHOLDER cup/saucer prices (EGP). TEMPORARY, not real. =====
+   Optional override from DB setting key "cup_prices" (JSON like {"1":{"cup":90,"saucer":30}}). */
+window.BFC_CUP_PRICES={1:{cup:90,saucer:30},2:{cup:80,saucer:30},3:{cup:85,saucer:30},4:{cup:75,saucer:25},5:{cup:60,saucer:25}};
+/* hot drink -> shop cup number (1 mug, 2 cup, 3 cappuccino, 4 medium, 5 espresso) */
+window.BFC_HOTCUP={};
+(function(){var m={
+1:'hot-chocolate hot-chocolate-nutella nescafe-hot nescafe-nutella tea-milk cinnamon-milk hot-milk sahlab sahlab-cinnamon sahlab-nutella sahlab-lotus sahlab-oreo sahlab-berry vitamin-c hot-cider hot-cider-mint-lemon',
+2:'cafe-au-lait flat-white tea green-tea hot-lemon-mint',
+3:'cappuccino cafe-latte cinnamon-latte spanish-latte-hot crunch-caramel mocha-hot mocha-nutella-hot',
+4:'americano-hot americano-milk',
+5:'espresso espresso-macchiato cortado turkish-plain turkish-medium turkish-milk turkish-hazelnut turkish-milk-nutella'};
+for(var k in m)m[k].split(' ').forEach(function(id){BFC_HOTCUP[id]='shopcup-'+k+'.webp?v=7';});})();
+window.bcClose=function(){document.getElementById('bcSheet').classList.remove('open');};
+window.bcOpen=function(n){
+  var d=window.BFC_CUP_NAMES[n-1],p=BFC_CUP_PRICES[n],en=(localStorage.getItem('bfc_lang')==='en');
+  document.getElementById('bsImg').src='shopcup-'+n+'.webp?v=7';
+  document.getElementById('bsName').textContent=en?d[1]:d[0];
+  var rows=[['cup',en?'Cup':'الفنجان',p.cup],['saucer',en?'Saucer':'الطبق',p.saucer]];
+  document.getElementById('bsRows').innerHTML=rows.map(function(r){return '<div class="br"><button onclick="bcAdd('+n+',\''+r[0]+'\')" aria-label="+">+</button><span>'+r[1]+'</span><b>'+r[2]+' '+(en?'EGP':'ج.م')+'</b></div>';}).join('');
+  document.getElementById('bcSheet').classList.add('open');
+};
+window.bcAdd=function(n,w){
+  var d=BFC_CUP_NAMES[n-1],p=BFC_CUP_PRICES[n];
+  var item={id:'shopcup-'+n,name:d[0],category:'cups'};
+  addToCart(item,{label:w==='cup'?'فنجان':'طبق',price:p[w]});
+};
+window.addEventListener('load',function(){fetch((typeof SUPABASE_URL!=='undefined'?SUPABASE_URL:'')+'/rest/v1/bfc_settings?select=value&key=eq.cup_prices',{headers:typeof SUPABASE_KEY!=='undefined'?{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}:{}}).then(function(r){return r.ok?r.json():[]}).then(function(a){if(a&&a[0]){var v=a[0].value;if(typeof v==='string')v=JSON.parse(v);for(var k in v)if(BFC_CUP_PRICES[k])Object.assign(BFC_CUP_PRICES[k],v[k]);}}).catch(function(){});});
 </script>
 <!-- BFC-CUPS-END -->
 
@@ -2256,7 +2302,7 @@ function renderFeatured() {
 }
 
 function catCupHtml(catId){
-  if (catId === 'hot') return '<div class="cat-cup"><img src="img/cup-hot.webp" alt="BFC hot cup" loading="lazy" decoding="async"><div class="cc-t"><b data-ar="سخن · BFC" data-en="HOT · BFC">سخن · BFC</b><span data-ar="قهوتنا البرازيلية في فنجان BFC" data-en="Our Brazilian coffee, in the BFC cup">قهوتنا البرازيلية في فنجان BFC</span></div></div>';
+  if (catId === 'hot') return '<div class="cat-cup"><img src="shopcup-3.webp?v=7" alt="BFC hot cup" loading="lazy" decoding="async"><div class="cc-t"><b data-ar="سخن · BFC" data-en="HOT · BFC">سخن · BFC</b><span data-ar="قهوتنا البرازيلية في فنجان BFC" data-en="Our Brazilian coffee, in the BFC cup">قهوتنا البرازيلية في فنجان BFC</span></div></div>';
   if (catId === 'cold') return '<div class="cat-cup"><img src="img/cup-cold.webp" alt="BFC iced cup" loading="lazy" decoding="async"><div class="cc-t"><b data-ar="بارد · BFC" data-en="COLD · BFC">بارد · BFC</b><span data-ar="اللوجو بتاعنا على كوباية الآيس" data-en="Our logo on the iced cup">اللوجو بتاعنا على كوباية الآيس</span></div></div>';
   return '';
 }
@@ -3691,7 +3737,7 @@ window.addEventListener('appinstalled',function(){b.style.display='none';});})()
   function descOf(i){return isEn()&&EN[i.id]?EN[i.id][1]:(i.desc||'');}
   function szOf(l){return isEn()&&SZ[l]?SZ[l]:l;}
   var LOCAL_IMG=new Set(["honey-nuts-jar","honey-plain-jar","nescafe-classic-jar","bfc-coffee-bag","instant-coffee-bag","coffee-blend","coffee-muhawaj","coffee-colombian","coffee-brazilian","coffee-habashi","coffee-french","coffee-hazelnut-beans","amrit","croissant-plain","croissant-oats","croissant-roumy","croissant-cheddar","patty-roumy","patty-feta-olive","croissant-chocolate","croissant-nutella","mini-pizza","supreme-breakfast","patty-jumbo","molten-pizza","fajita-chicken-meal","fajita-meat-meal","fajita-sandwich","tuna-sandwich","chia-bread-sandwich","oats-toast-sandwich","swiss-pan-sandwich","cheese-pie","italian-salad","chicken-caesar-salad","tuna-salad","syrian-chicken-wrap","turkish-chicken-pizza","sandwich-oats-coldcuts","triple-cheese-sandwich","croissant-witch","croissant-witch-oats","coldcuts-sandwich","turkish-pastrami-sandwich","pizza-deep-margherita","pizza-deep-mushroom","fateera-mix","fateera-sujuk","toast-mix","burger-pastrami","patini-mixed-meat","cookie-cup","tea-flavored","turkish-coffee-flavored","kiki-mango-kiwi","mango-peach","banana-nutella","peach-juice","kiwi-juice","borio","brazilian-yogurt","iced-milk","frappuccino", "iced-spanish-latte", "iced-caramel-macchiato", "iced-americano-black", "iced-americano-milk", "iced-cappuccino", "ice-latte", "ice-mocha", "iced-mocha-nutella", "iced-nescafe", "chocola-glace", "iced-nutella", "ms-vanilla", "ms-chocolate", "ms-mango-strawberry", "ms-nutella-caramel", "ms-lotus", "ms-oreo-coffee-berry", "smoothie-fruits", "smoothie-lemon-mint-watermelon", "brazilian-twist", "smoothie-passion-mint", "smoothie-mango-passion", "water", "orange-juice", "lemon-juice", "lemon-mint-juice", "mango-juice", "strawberry-juice", "guava-juice", "watermelon-juice", "pomegranate-juice", "guava-mint", "mango-oreo", "florida", "red-lady", "sun-shine", "cherry-cola", "refresh-mint", "blue-sky", "mix-juices", "monster-original", "monster-mango", "monster-zero"]);
-  function imgOf(i){ if(i.image) return i.image; if(HOT_IMG[i.id]) return HOT_IMG[i.id]; return LOCAL_IMG.has(i.id)?'img/'+i.id+'.webp':''; }
+  function imgOf(i){ if(i.category==='hot'&&window.BFC_HOTCUP&&BFC_HOTCUP[i.id]) return BFC_HOTCUP[i.id]; if(i.image) return i.image; if(HOT_IMG[i.id]) return HOT_IMG[i.id]; return LOCAL_IMG.has(i.id)?'img/'+i.id+'.webp':''; }
   window.velImgOf=imgOf; window.velNameOf=nameOf;
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   var AR=/[\u0600-\u06FF]|ج\.م/;
