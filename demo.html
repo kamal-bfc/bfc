@@ -1817,10 +1817,10 @@ const defaultMenuItems = [
   { id: 'monster-mango', name: 'مونستر مانجو لوكو', desc: 'مونستر بنكهة المانجو الاستوائية', category: 'monster', featured: false, icon: 'can', image: '', sizes: [{ label: 'علبة', price: 65 }] },
   { id: 'monster-zero', name: 'مونستر زيرو ألترا', desc: 'مونستر بدون سكر بنكهة منعشة', category: 'monster', featured: false, icon: 'can', image: '', sizes: [{ label: 'علبة', price: 65 }] },
 
-  { id: 'cheesecake-strawberry', name: 'تشيز كيك فراولة', desc: 'تشيز كيك كريمي بصوص الفراولة', category: 'desserts', featured: false, icon: 'cake', image: 'img/p-strawberry.webp', sizes: [{ label: 'قطعة', price: 99 }] },
-  { id: 'choco-choco-cake', name: 'كيك شوكولاتة', desc: 'كيك شوكولاتة بصوص الشوكولاتة', category: 'desserts', featured: false, icon: 'cake', image: 'img/p-choco.webp', sizes: [{ label: 'قطعة', price: 95 }] },
-  { id: 'nutella-cake', name: 'كيك نوتيلا', desc: 'كيك بصوص النوتيلا', category: 'desserts', featured: false, icon: 'cake', image: 'img/p-nutella.webp', sizes: [{ label: 'قطعة', price: 68 }] },
-  { id: 'cheesecake-caramel', name: 'تشيز كيك كراميل', desc: 'تشيز كيك بصوص الكراميل', category: 'desserts', featured: false, icon: 'cake', image: 'img/p-caramel.webp', sizes: [{ label: 'قطعة', price: 99 }] },
+  { id: 'cheesecake-strawberry', name: 'تشيز كيك فراولة', desc: 'تشيز كيك كريمي بصوص الفراولة', category: 'desserts', featured: false, icon: 'cake', image: 'img/cake-strawberry.webp', sizes: [{ label: 'قطعة', price: 99 }] },
+  { id: 'choco-choco-cake', name: 'كيك شوكولاتة', desc: 'كيك شوكولاتة بصوص الشوكولاتة', category: 'desserts', featured: false, icon: 'cake', image: 'img/cake-choco.webp', sizes: [{ label: 'قطعة', price: 95 }] },
+  { id: 'nutella-cake', name: 'كيك نوتيلا', desc: 'كيك بصوص النوتيلا', category: 'desserts', featured: false, icon: 'cake', image: 'img/cake-nutella.webp', sizes: [{ label: 'قطعة', price: 68 }] },
+  { id: 'cheesecake-caramel', name: 'تشيز كيك كراميل', desc: 'تشيز كيك بصوص الكراميل', category: 'desserts', featured: false, icon: 'cake', image: 'img/cake-caramel.webp', sizes: [{ label: 'قطعة', price: 99 }] },
   { id: 'inside-coffee', name: 'السادة كوفي', desc: 'كيك بصوص القهوة', category: 'desserts', featured: false, icon: 'cake', image: 'img/inside-coffee.webp', sizes: [{ label: 'قطعة', price: 90 }] },
   { id: 'fudge-walnut', name: 'فادج عين جمل', desc: 'فادج بصوص الكراميل وعين الجمل', category: 'desserts', featured: false, icon: 'cake', image: 'img/fudge-walnut.webp', sizes: [{ label: 'قطعة', price: 83 }] },
   { id: 'berry-mousse', name: 'موس توت', desc: 'موس التوت الطازج', category: 'desserts', featured: false, icon: 'cake', image: 'img/berry-mousse.webp', sizes: [{ label: 'قطعة', price: 93 }] },
@@ -3525,7 +3525,8 @@ window.addEventListener('appinstalled',function(){b.style.display='none';});})()
   function nameOf(i){return isEn()&&EN[i.id]?EN[i.id][0]:i.name;}
   function descOf(i){return isEn()&&EN[i.id]?EN[i.id][1]:(i.desc||'');}
   function szOf(l){return isEn()&&SZ[l]?SZ[l]:l;}
-  function imgOf(i){return i.category==='hot'&&HOT_IMG[i.id]?HOT_IMG[i.id]:(i.image||'');}
+  var LOCAL_IMG=new Set(["frappuccino", "iced-spanish-latte", "iced-caramel-macchiato", "iced-americano-black", "iced-americano-milk", "iced-cappuccino", "ice-latte", "ice-mocha", "iced-mocha-nutella", "iced-nescafe", "chocola-glace", "iced-nutella", "ms-vanilla", "ms-chocolate", "ms-mango-strawberry", "ms-nutella-caramel", "ms-lotus", "ms-oreo-coffee-berry", "smoothie-fruits", "smoothie-lemon-mint-watermelon", "brazilian-twist", "smoothie-passion-mint", "smoothie-mango-passion", "water", "orange-juice", "lemon-juice", "lemon-mint-juice", "mango-juice", "strawberry-juice", "guava-juice", "watermelon-juice", "pomegranate-juice", "guava-mint", "mango-oreo", "florida", "red-lady", "sun-shine", "cherry-cola", "refresh-mint", "blue-sky", "mix-juices", "monster-original", "monster-mango", "monster-zero"]);
+  function imgOf(i){ if(i.image) return i.image; if(HOT_IMG[i.id]) return HOT_IMG[i.id]; return LOCAL_IMG.has(i.id)?'img/'+i.id+'.webp':''; }
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   var AR=/[\u0600-\u06FF]|ج\.م/;
   function tr(s){ var tt=s.trim(); if(CAT[tt]) return s.replace(tt,CAT[tt]); for(var i=0;i<PH.length;i++){ if(s.indexOf(PH[i][0])>-1) s=s.split(PH[i][0]).join(PH[i][1]); } return s; }
