@@ -1191,6 +1191,14 @@ html[dir=ltr] .field-label{text-align:left}
 .vi.spot .vi-orb{box-shadow:0 0 0 2px #E8CD8E,0 0 0 7px rgba(232,205,142,.18),0 0 36px rgba(232,205,142,.4)!important}
 .vi.np .vi-add{display:none}
 </style>
+<style id="bfcProd">
+.bfc-tag{margin-top:14px;font-family:'Cairo',serif;font-size:10px;letter-spacing:.14em;color:#1a1208;background:linear-gradient(135deg,#F1D9A0,#B88A3E);padding:3px 12px;border-radius:999px;font-weight:700;box-shadow:0 0 14px rgba(232,205,142,.35)}
+.vi:has(.bfc-tag) .vi-name{margin-top:10px}
+.vi:has(.bfc-tag) .vi-orb{animation:bfcGlow 4.5s ease-in-out infinite}
+@keyframes bfcGlow{0%,100%{filter:drop-shadow(0 0 6px rgba(232,205,142,.18))}50%{filter:drop-shadow(0 0 20px rgba(232,205,142,.45))}}
+.vi:has(.bfc-tag):active .vi-orb{transform:translateY(-6px) scale(1.06)!important}
+.vi:has(.bfc-tag) .vi-orb img{object-position:center 58%}
+</style>
 </head>
 <body>
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("bfc_theme_v1")==="light"?"light":"dark")}catch(e){}</script>
@@ -1728,7 +1736,7 @@ let categories = [
   { id: 'desserts', label: 'حلويات', icon: 'cake' },
   { id: 'breakfast', label: 'فطار', icon: 'bakery' },
   { id: 'sandwiches', label: 'ساندوتشات', icon: 'meal' },
-  { id: 'coffee', label: 'بن', icon: 'beans' }
+  { id: 'coffee', label: 'قسم البن', icon: 'beans' }
 ];
 
 const defaultMenuItems = [
@@ -1901,6 +1909,8 @@ const defaultMenuItems = [
   { id: 'honey-plain-jar', name: 'عسل نحل طبيعي (عادي)', desc: 'برطمان عسل نحل طبيعي صافي من BFC', category: 'coffee', featured: false, icon: 'beans', image: '', sizes: [{ label: 'برطمان', price: 140 }] },
   { id: 'nescafe-classic-jar', name: 'نسكافيه كلاسيك (برطمان)', desc: 'نسكافيه كلاسيك سريع الذوبان في برطمان زجاجي BFC', category: 'coffee', featured: false, icon: 'beans', image: '', sizes: [{ label: 'برطمان', price: 150 }] },
   { id: 'honey-nuts-jar', name: 'عسل نحل بالمكسرات', desc: 'برطمان عسل نحل طبيعي غني بالمكسرات الفاخرة', category: 'coffee', featured: false, icon: 'beans', image: '', sizes: [{ label: 'برطمان', price: 195 }] },
+  { id: 'bfc-coffee-bag', name: 'قهوة BFC', desc: 'كيس قهوة BFC ورقي بتحميصة برازيلية', category: 'coffee', featured: false, icon: 'beans', image: '', sizes: [{ label: 'عبوة', price: 0 }] },
+  { id: 'instant-coffee-bag', name: 'نسكافيه جولد', desc: 'قهوة سريعة الذوبان في كيس زيب شفاف', category: 'coffee', featured: false, icon: 'beans', image: '', sizes: [{ label: 'عبوة', price: 0 }] },
   { id: 'turkish-pastrami-sandwich', name: 'ساندويتش تركي بسطرمة', desc: 'قطع البسطرمة مع جبنة الموتزاريلا على الطريقة التركية', category: 'breakfast', featured: false, icon: 'cup', image: '', sizes: [{ label: 'كوب', price: 75 }] },
   { id: 'pizza-deep-margherita', name: 'بيتزا ديب مارجريتا', desc: 'جبنة موتزاريلا مع شيدر ورومي مع طماطم مجففة', category: 'breakfast', featured: false, icon: 'cup', image: '', sizes: [{ label: 'كوب', price: 58 }] },
   { id: 'pizza-deep-mushroom', name: 'بيتزا ديب مشروم', desc: 'جبنة موتزاريلا مع شيدر ورومي مع قطع المشروم', category: 'breakfast', featured: false, icon: 'cup', image: '', sizes: [{ label: 'كوب', price: 58 }] },
@@ -3518,6 +3528,8 @@ window.addEventListener('appinstalled',function(){b.style.display='none';});})()
 'borio':['Borio','Borio'],
 'brazilian-yogurt':['Brazilian Yogurt','Yoghurt with fruit'],
 'iced-milk':['Iced Milk','Cold milk over ice'],
+'bfc-coffee-bag':['Our BFC Coffee','BFC paper bag of our own Brazilian roast'],
+'instant-coffee-bag':['Nescafé Gold','Instant coffee in a clear zip bag'],
 'honey-nuts-jar':['Honey with Nuts','Jar of natural honey with premium nuts'],
 'fudge-walnut':['Fudge Walnut Cake','Fudge cake with caramel sauce and walnuts'],
 'latte-cake':['Latte Cake','Layered cake with coffee cream'],
@@ -3536,7 +3548,7 @@ window.addEventListener('appinstalled',function(){b.style.display='none';});})()
 'nutella-cake':['Nutella Cake','Cake with Nutella sauce'],
   };
   var SZ={'سينجل':'Single','دبل':'Double','صغير':'Small','وسط':'Medium','كبير':'Large','كوب':'Cup','عادي':'Regular','جار':'Jar','برطمان':'Jar','علبة':'Box','زجاجة':'Bottle','قطعة':'Piece','وجبة':'Meal','سبيشيال':'Special','فراخ':'Chicken','لحم':'Beef','راب':'Wrap','ساندوتش':'Sandwich','فطيرة':'Pie','إضافة':'Extra','بولة':'Scoop','آيس كريم':'Ice cream','ميكس جبن':'Mixed cheese','فستق':'Pistachio','نوتيلا':'Nutella','نوتيلا/لوتس':'Nutella/Lotus','صوص نوتيلا':'Nutella sauce','100 جرام':'100 g','200 جرام':'200 g','ربع كيلو':'250 g','نصف كيلو':'500 g','كيلو':'1 kg'};
-  var CAT={'الكل':'All','سخن':'Hot','بارد':'Cold','عصائر':'Juices','مونستر':'Monster','حلويات':'Desserts','فطار':'Breakfast','ساندوتشات':'Sandwiches','بن':'Coffee Beans'};
+  var CAT={'الكل':'All','سخن':'Hot','بارد':'Cold','عصائر':'Juices','مونستر':'Monster','حلويات':'Desserts','فطار':'Breakfast','ساندوتشات':'Sandwiches','قسم البن':'Coffee Beans'};
   var SUGAR=['سادة','سكر خفيف','مظبوط','سكر زيادة'], SUGAR_EN=['Plain','Light sugar','Medium','Extra sugar'];
   var PH=[
    ['تم إرسال الأوردر وتفريغ السلة','Order sent, bag cleared'],['السلة فاضية حالياً','Your bag is empty'],['سلة الطلبات','Your Order'],['تأكيد الطلب وإرسال واتساب','Confirm order & send on WhatsApp'],['تفريغ السلة','Clear bag'],
@@ -3564,7 +3576,7 @@ window.addEventListener('appinstalled',function(){b.style.display='none';});})()
   function nameOf(i){return isEn()&&EN[i.id]?EN[i.id][0]:i.name;}
   function descOf(i){return isEn()&&EN[i.id]?EN[i.id][1]:(i.desc||'');}
   function szOf(l){return isEn()&&SZ[l]?SZ[l]:l;}
-  var LOCAL_IMG=new Set(["amrit","croissant-plain","croissant-oats","croissant-roumy","croissant-cheddar","patty-roumy","patty-feta-olive","croissant-chocolate","croissant-nutella","mini-pizza","supreme-breakfast","patty-jumbo","molten-pizza","fajita-chicken-meal","fajita-meat-meal","fajita-sandwich","tuna-sandwich","chia-bread-sandwich","oats-toast-sandwich","swiss-pan-sandwich","cheese-pie","italian-salad","chicken-caesar-salad","tuna-salad","syrian-chicken-wrap","turkish-chicken-pizza","sandwich-oats-coldcuts","triple-cheese-sandwich","croissant-witch","croissant-witch-oats","coldcuts-sandwich","turkish-pastrami-sandwich","pizza-deep-margherita","pizza-deep-mushroom","fateera-mix","fateera-sujuk","toast-mix","burger-pastrami","patini-mixed-meat","cookie-cup","tea-flavored","turkish-coffee-flavored","kiki-mango-kiwi","mango-peach","banana-nutella","peach-juice","kiwi-juice","borio","brazilian-yogurt","iced-milk","frappuccino", "iced-spanish-latte", "iced-caramel-macchiato", "iced-americano-black", "iced-americano-milk", "iced-cappuccino", "ice-latte", "ice-mocha", "iced-mocha-nutella", "iced-nescafe", "chocola-glace", "iced-nutella", "ms-vanilla", "ms-chocolate", "ms-mango-strawberry", "ms-nutella-caramel", "ms-lotus", "ms-oreo-coffee-berry", "smoothie-fruits", "smoothie-lemon-mint-watermelon", "brazilian-twist", "smoothie-passion-mint", "smoothie-mango-passion", "water", "orange-juice", "lemon-juice", "lemon-mint-juice", "mango-juice", "strawberry-juice", "guava-juice", "watermelon-juice", "pomegranate-juice", "guava-mint", "mango-oreo", "florida", "red-lady", "sun-shine", "cherry-cola", "refresh-mint", "blue-sky", "mix-juices", "monster-original", "monster-mango", "monster-zero"]);
+  var LOCAL_IMG=new Set(["honey-nuts-jar","honey-plain-jar","nescafe-classic-jar","bfc-coffee-bag","instant-coffee-bag","coffee-blend","coffee-muhawaj","coffee-colombian","coffee-brazilian","coffee-habashi","coffee-french","coffee-hazelnut-beans","amrit","croissant-plain","croissant-oats","croissant-roumy","croissant-cheddar","patty-roumy","patty-feta-olive","croissant-chocolate","croissant-nutella","mini-pizza","supreme-breakfast","patty-jumbo","molten-pizza","fajita-chicken-meal","fajita-meat-meal","fajita-sandwich","tuna-sandwich","chia-bread-sandwich","oats-toast-sandwich","swiss-pan-sandwich","cheese-pie","italian-salad","chicken-caesar-salad","tuna-salad","syrian-chicken-wrap","turkish-chicken-pizza","sandwich-oats-coldcuts","triple-cheese-sandwich","croissant-witch","croissant-witch-oats","coldcuts-sandwich","turkish-pastrami-sandwich","pizza-deep-margherita","pizza-deep-mushroom","fateera-mix","fateera-sujuk","toast-mix","burger-pastrami","patini-mixed-meat","cookie-cup","tea-flavored","turkish-coffee-flavored","kiki-mango-kiwi","mango-peach","banana-nutella","peach-juice","kiwi-juice","borio","brazilian-yogurt","iced-milk","frappuccino", "iced-spanish-latte", "iced-caramel-macchiato", "iced-americano-black", "iced-americano-milk", "iced-cappuccino", "ice-latte", "ice-mocha", "iced-mocha-nutella", "iced-nescafe", "chocola-glace", "iced-nutella", "ms-vanilla", "ms-chocolate", "ms-mango-strawberry", "ms-nutella-caramel", "ms-lotus", "ms-oreo-coffee-berry", "smoothie-fruits", "smoothie-lemon-mint-watermelon", "brazilian-twist", "smoothie-passion-mint", "smoothie-mango-passion", "water", "orange-juice", "lemon-juice", "lemon-mint-juice", "mango-juice", "strawberry-juice", "guava-juice", "watermelon-juice", "pomegranate-juice", "guava-mint", "mango-oreo", "florida", "red-lady", "sun-shine", "cherry-cola", "refresh-mint", "blue-sky", "mix-juices", "monster-original", "monster-mango", "monster-zero"]);
   function imgOf(i){ if(i.image) return i.image; if(HOT_IMG[i.id]) return HOT_IMG[i.id]; return LOCAL_IMG.has(i.id)?'img/'+i.id+'.webp':''; }
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   var AR=/[\u0600-\u06FF]|ج\.م/;
@@ -3601,6 +3613,7 @@ window.addEventListener('appinstalled',function(){b.style.display='none';});})()
     var off=item.available===false, im=imgOf(item), nm=nameOf(item);
     return '<div class="vi '+(off?'is-off':'')+(item.sizes.every(function(z){return !z.price;})?' np':'')+'" data-id="'+esc(item.id)+'" tabindex="0" onpointerdown="velPress(this,1)" onpointerup="velPress(this,0)" onpointerleave="velPress(this,0)" onclick="velTap(this,\''+item.id+'\')" onkeydown="if(event.key===\'Enter\')velTap(this,\''+item.id+'\')">'
       +'<div class="vi-orb">'+(im?'<img src="'+esc(im)+'" alt="'+esc(nm)+'" loading="lazy" decoding="async">':getDefaultIconSvg(item.icon))+'</div>'
+      +(item.category==='coffee'?'<div class="bfc-tag">'+(isEn()?'BFC Product':'منتج BFC')+'</div>':'')
       +'<div class="vi-name"><span class="notr">'+esc(nm)+'</span>'+(item.isNew?'<span class="new-badge">NEW</span>':'')+'</div>'
       +(item.sizes.every(function(z){return !z.price;})?'<div class="vi-price"><small>'+(isEn()?'Price soon':'السعر قريباً')+'</small></div>':'<div class="vi-price">'+formatPriceLabel(item.sizes)+' <small>'+(isEn()?'EGP':'ج.م')+'</small></div>')
       +(off?'<div class="off-badge" style="margin-top:8px">'+(isEn()?'Unavailable':'غير متاح حاليا')+'</div>':'<button class="vi-add" onclick="event.stopPropagation();velQuick(this,\''+item.id+'\')">'+(isEn()?'+ ADD TO BAG':'+ أضف')+'</button>')
