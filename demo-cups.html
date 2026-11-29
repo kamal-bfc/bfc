@@ -1448,14 +1448,7 @@ var o=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isInters
    Optional override from DB setting key "cup_prices" (JSON like {"1":{"cup":90,"saucer":30}}). */
 window.BFC_CUP_PRICES={1:{cup:90,saucer:30},2:{cup:80,saucer:30},3:{cup:85,saucer:30},4:{cup:75,saucer:25},5:{cup:60,saucer:25}};
 /* hot drink -> shop cup number (1 mug, 2 cup, 3 cappuccino, 4 medium, 5 espresso) */
-window.BFC_HOTCUP={};
-(function(){var m={
-1:'hot-chocolate hot-chocolate-nutella nescafe-hot nescafe-nutella tea-milk cinnamon-milk hot-milk sahlab sahlab-cinnamon sahlab-nutella sahlab-lotus sahlab-oreo sahlab-berry vitamin-c hot-cider hot-cider-mint-lemon',
-2:'cafe-au-lait flat-white tea green-tea hot-lemon-mint',
-3:'cappuccino cafe-latte cinnamon-latte spanish-latte-hot crunch-caramel mocha-hot mocha-nutella-hot',
-4:'americano-hot americano-milk',
-5:'espresso espresso-macchiato cortado turkish-plain turkish-medium turkish-milk turkish-hazelnut turkish-milk-nutella'};
-for(var k in m)m[k].split(' ').forEach(function(id){BFC_HOTCUP[id]='shopcup-'+k+'.webp?v=7';});})();
+window.BFC_HOTCUP={"espresso":"hd-h5a.webp?v=8","espresso-macchiato":"hd-h5c.webp?v=8","cortado":"hd-h5d.webp?v=8","turkish-milk":"hd-h5d.webp?v=8","turkish-milk-nutella":"hd-h5d.webp?v=8","turkish-plain":"hd-h5b.webp?v=8","turkish-medium":"hd-h5b.webp?v=8","turkish-hazelnut":"hd-h5b.webp?v=8","cappuccino":"hd-h3a.webp?v=8","cafe-latte":"hd-h3c.webp?v=8","cinnamon-latte":"hd-h3c.webp?v=8","spanish-latte-hot":"hd-h3c.webp?v=8","crunch-caramel":"hd-h3c.webp?v=8","mocha-hot":"hd-h3b.webp?v=8","mocha-nutella-hot":"hd-h3b.webp?v=8","cafe-au-lait":"hd-h2a.webp?v=8","flat-white":"hd-h2a.webp?v=8","americano-hot":"hd-h4a.webp?v=8","americano-milk":"hd-h4b.webp?v=8","nescafe-hot":"hd-h1f.webp?v=8","nescafe-nutella":"hd-h1f.webp?v=8","hot-chocolate":"hd-h1a.webp?v=8","hot-chocolate-nutella":"hd-h1a.webp?v=8","tea":"hd-h2b.webp?v=8","tea-milk":"hd-h1b.webp?v=8","cinnamon-milk":"hd-h1b.webp?v=8","hot-milk":"hd-h1b.webp?v=8","green-tea":"hd-h2c.webp?v=8","hot-cider":"hd-h1d.webp?v=8","hot-cider-mint-lemon":"hd-h1d.webp?v=8","hot-lemon-mint":"hd-h2d.webp?v=8","vitamin-c":"hd-h1e.webp?v=8","sahlab":"hd-h1c.webp?v=8","sahlab-cinnamon":"hd-h1c.webp?v=8","sahlab-nutella":"hd-h1c.webp?v=8","sahlab-lotus":"hd-h1c.webp?v=8","sahlab-oreo":"hd-h1c.webp?v=8","sahlab-berry":"hd-h1c.webp?v=8"};
 window.bcClose=function(){document.getElementById('bcSheet').classList.remove('open');};
 window.bcOpen=function(n){
   var d=window.BFC_CUP_NAMES[n-1],p=BFC_CUP_PRICES[n],en=(localStorage.getItem('bfc_lang')==='en');
@@ -2302,7 +2295,7 @@ function renderFeatured() {
 }
 
 function catCupHtml(catId){
-  if (catId === 'hot') return '<div class="cat-cup"><img src="shopcup-3.webp?v=7" alt="BFC hot cup" loading="lazy" decoding="async"><div class="cc-t"><b data-ar="سخن · BFC" data-en="HOT · BFC">سخن · BFC</b><span data-ar="قهوتنا البرازيلية في فنجان BFC" data-en="Our Brazilian coffee, in the BFC cup">قهوتنا البرازيلية في فنجان BFC</span></div></div>';
+  if (catId === 'hot') return '<div class="cat-cup"><img src="hd-h3a.webp?v=8" alt="BFC hot cup" loading="lazy" decoding="async"><div class="cc-t"><b data-ar="سخن · BFC" data-en="HOT · BFC">سخن · BFC</b><span data-ar="قهوتنا البرازيلية في فنجان BFC" data-en="Our Brazilian coffee, in the BFC cup">قهوتنا البرازيلية في فنجان BFC</span></div></div>';
   if (catId === 'cold') return '<div class="cat-cup"><img src="img/cup-cold.webp" alt="BFC iced cup" loading="lazy" decoding="async"><div class="cc-t"><b data-ar="بارد · BFC" data-en="COLD · BFC">بارد · BFC</b><span data-ar="اللوجو بتاعنا على كوباية الآيس" data-en="Our logo on the iced cup">اللوجو بتاعنا على كوباية الآيس</span></div></div>';
   return '';
 }
