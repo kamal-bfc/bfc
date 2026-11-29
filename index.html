@@ -1281,7 +1281,7 @@ body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bot
 </nav>
 
 <script>
-const WHATSAPP_NUMBER = '201214313680';
+let WHATSAPP_NUMBER = '201214313680';
 const STORAGE_KEY = 'bfc_menu_last_v2';
 const PHOTO_SLOTS_KEY = 'bfc_user_10_photo_slots_v1';
 
@@ -2856,6 +2856,72 @@ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=
 document.getElementById('bfcInstallGo').onclick=function(){b.style.display='none';if(dp){dp.prompt();dp=null;}};
 document.getElementById('bfcInstallX').onclick=function(){b.style.display='none';localStorage.setItem('bfc_install_dismissed','1');};
 window.addEventListener('appinstalled',function(){b.style.display='none';});})();
+</script>
+<script>
+/* BFC ops: settings controlled from the admin (pause, hours, banner, delivery switch, contact, sold out today).
+   Fail-safe: on any error or missing setting the site behaves exactly as before. */
+(function(){
+var OPS={};
+function cairoParts(){ try{ var f=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()),o={}; f.forEach(function(p){o[p.type]=p.value;}); var wd={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6}[o.weekday]; return {wd:wd,min:(+o.hour%24)*60+(+o.minute),date:o.year+'-'+o.month+'-'+o.day}; }catch(e){ return null; } }
+function tm(s){ var m=/^(\d{1,2}):(\d{2})$/.exec(s||''); return m?(+m[1])*60+(+m[2]):null; }
+function hoursClosed(){
+  var h=OPS.store_hours; if(!h||!h.on||!Array.isArray(h.days)||h.days.length!==7) return false;
+  var c=cairoParts(); if(!c||c.wd==null) return false;
+  function openAt(day,min){ var d=h.days[day]; if(!d||d.off) return false; var o=tm(d.open),k=tm(d.close); if(o==null||k==null) return true; if(o===k) return true; if(k>o) return min>=o&&min<k; return min>=o; }
+  function spill(day,min){ var d=h.days[day]; if(!d||d.off) return false; var o=tm(d.open),k=tm(d.close); if(o==null||k==null||k>=o) return false; return min<k; }
+  var open=openAt(c.wd,c.min)||spill((c.wd+6)%7,c.min);
+  return !open;
+}
+function closedMsg(){
+  var p=OPS.store_pause; if(p&&p.paused===true) return (p.msg&&String(p.msg))||'الطلب من الموقع متوقف مؤقتا. جرب بعد شوية.';
+  if(hoursClosed()) return (OPS.store_hours.msg&&String(OPS.store_hours.msg))||'إحنا مقفولين دلوقتي. تقدر تشوف المنيو وتطلب في مواعيد العمل.';
+  return '';
+}
+function delOff(){ var d=OPS.delivery_switch; return !!(d&&d.on===false); }
+function delMsg(){ var d=OPS.delivery_switch; return (d&&d.msg&&String(d.msg))||'التوصيل متوقف دلوقتي. تقدر تختار داخل الكافيه أو تيك أواي.'; }
+// guard order sending
+var _send=window.sendOrderToWhatsApp;
+window.sendOrderToWhatsApp=function(){
+  try{ var m=closedMsg(); if(m){ showChkErr(m); return; } if(chk.type==='دليفري'&&delOff()){ showChkErr(delMsg()); return; } }catch(e){}
+  return _send.apply(this,arguments);
+};
+// hide delivery option when off
+var _rc=window.renderCart;
+window.renderCart=function(){
+  try{ if(delOff()&&chk.type==='دليفري'){ chk.type='تيك أواي'; try{stopLocWatch();}catch(e){} } }catch(e){}
+  var r=_rc.apply(this,arguments);
+  try{ if(delOff()){ document.querySelectorAll('#cartModal option').forEach(function(o){ if(o.value==='دليفري') o.remove(); }); } var m=closedMsg(); var b=document.querySelector('#cartModal .whatsapp-btn'); if(b&&m){ b.style.opacity='.55'; if(!document.getElementById('bfcClosedNote')){ var n=document.createElement('div'); n.id='bfcClosedNote'; n.style.cssText='background:rgba(179,38,30,.15);border:1px solid #b3261e;color:#fecaca;border-radius:10px;padding:10px;margin:8px 0;font-size:13px;text-align:center'; n.textContent=m; b.parentNode.insertBefore(n,b); } } }catch(e){}
+  return r;
+};
+// banner + info
+function colors(c){ return c==='green'?['rgba(22,163,74,.18)','#16a34a','#bbf7d0']:c==='red'?['rgba(179,38,30,.2)','#b3261e','#fecaca']:['rgba(217,119,6,.16)','#d97706','#FCD34D']; }
+function paint(){
+  var host=document.getElementById('bfcOps'); if(!host){ var pb=document.getElementById('pointsBanner'); if(!pb||!pb.parentNode) return; host=document.createElement('div'); host.id='bfcOps'; pb.parentNode.insertBefore(host,pb); }
+  var h='', m=closedMsg(), b=OPS.site_banner, c=OPS.contact||{};
+  function box(t,col){ var k=colors(col); return '<div style="text-align:center;font-size:13px;line-height:1.7;background:'+k[0]+';border:1px solid '+k[1]+';color:'+k[2]+';border-radius:12px;padding:9px 12px;margin:0 0 10px"></div>'; }
+  var parts=[];
+  if(m) parts.push(['red','🔒 '+m]);
+  else if(delOff()) parts.push(['gold','🛵 '+delMsg()]);
+  if(b&&b.on===true&&b.text) parts.push([b.color,String(b.text)]);
+  host.innerHTML=''; parts.forEach(function(p){ var d=document.createElement('div'); d.innerHTML=box('',p[0]); d=d.firstChild; d.textContent=p[1]; host.appendChild(d); });
+  var info=[]; if(c.address) info.push('📍 '+c.address); if(c.phone) info.push('📞 '+c.phone);
+  if(info.length){ var i=document.createElement('div'); i.style.cssText='text-align:center;font-size:12px;color:#a8998a;margin:0 0 10px'; i.textContent=info.join('   '); host.appendChild(i); }
+}
+function soldOut(){
+  try{ var s=OPS.soldout_today, c=cairoParts(); if(!s||!c||s.date!==c.date||!Array.isArray(s.ids)||!s.ids.length) return; var ch=false; menuItems.forEach(function(i){ if(s.ids.indexOf(i.id)>=0&&i.available!==false){ i.available=false; ch=true; } }); if(ch){ renderMenu(); try{renderFeatured();}catch(e){} } }catch(e){}
+}
+var _am=window.applyMenuData; window.applyMenuData=function(){ var r=_am.apply(this,arguments); soldOut(); return r; };
+function apply(){
+  try{ var c=OPS.contact; if(c&&typeof c.whatsapp==='string'&&/^\d{11,15}$/.test(c.whatsapp)) WHATSAPP_NUMBER=c.whatsapp; }catch(e){}
+  paint(); soldOut(); try{ if(document.getElementById('cartModal').classList.contains('open')) renderCart(); }catch(e){}
+}
+var KEYS=['store_pause','store_hours','site_banner','delivery_switch','contact','soldout_today'];
+async function fetchOps(){
+  try{ var r=await fetch(SUPABASE_URL+'/rest/v1/bfc_settings?select=key,value&key=in.('+KEYS.join(',')+')',{headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},cache:'no-store'}); if(!r.ok) return; var rows=await r.json(); if(!Array.isArray(rows)) return; var o={}; rows.forEach(function(x){ if(KEYS.indexOf(x.key)>=0) o[x.key]=x.value; }); OPS=o; apply(); }catch(e){}
+}
+fetchOps(); setInterval(fetchOps,90000); document.addEventListener('visibilitychange',function(){ if(!document.hidden) fetchOps(); });
+window.__bfcOps=function(){return OPS;};
+})();
 </script>
 </body>
 </html>
