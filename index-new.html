@@ -2816,19 +2816,26 @@ function showChkErr(m) { const e = document.getElementById('chkErr'); if (e) { e
 
 const SUPABASE_URL = 'https://yoevsherkkdzhmqzpnyq.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_mDxKqh--ZIo3F_4p-xuWMg_B_Ac1h2O';
-function saveOrderToSupabase(order) {
+const IS_DEMO = false;
+let orderBusy = false;
+function newOrderRef() { const c = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let r = ''; for (let i = 0; i < 4; i++) r += c[Math.floor(Math.random() * c.length)]; return r; }
+// Resolves true only when the server confirmed the insert (HTTP 2xx). Never throws.
+async function saveOrderToSupabase(order) {
+  if (IS_DEMO) { await new Promise(function (r) { setTimeout(r, 400); }); return !window.__demoFailSave; }
   try {
-    fetch(SUPABASE_URL + '/rest/v1/site_orders', {
-      method: 'POST',
-      keepalive: true,
+    const ctl = new AbortController(); const t = setTimeout(function () { ctl.abort(); }, 12000);
+    const r = await fetch(SUPABASE_URL + '/rest/v1/site_orders', {
+      method: 'POST', signal: ctl.signal,
       headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
       body: JSON.stringify(order)
-    }).catch(function () {});
-  } catch (e) {}
+    });
+    clearTimeout(t);
+    return r.ok;
+  } catch (e) { return false; }
 }
 
-function sendOrderToWhatsApp() {
-  if (!cart.length) return;
+async function sendOrderToWhatsApp() {
+  if (!cart.length || orderBusy) return;
   const orderType = chk.type;
   const totals = calculateCartTotals();
   const customerInfo = (chk.name || '').trim();
@@ -2844,7 +2851,8 @@ function sendOrderToWhatsApp() {
   if (ptsPhone) { try { localStorage.setItem('bfc_phone', ptsPhone); } catch (e) {} }
   const mapLink = totals.isDelivery ? `https://maps.google.com/?q=${chk.lat},${chk.lng}` : '';
 
-  let msg = `*طلب جديد - BFC*%0A`;
+  const ref = newOrderRef();
+  let msg = `*طلب جديد - BFC*%0Aرقم الطلب: ${ref}%0A`;
   msg += `النوع: ${orderType}%0A`;
   if (customerInfo) msg += `الاسم: ${customerInfo}%0A`;
   if (!totals.isDelivery && ptsPhone) msg += `الموبايل: ${ptsPhone}%0A`;
@@ -2870,10 +2878,16 @@ function sendOrderToWhatsApp() {
   msg += `*الإجمالي: ${totals.grandTotal} ج.م*`;
   msg = msg.replace(/%(?!0A)/g, '%25').replace(/#/g, '%23').replace(/&/g, '%26');
 
-  saveOrderToSupabase({
+  orderBusy = true;
+  const sendBtn = document.querySelector('#cartModal .primary-btn, #cartModal [onclick*="sendOrderToWhatsApp"]');
+  const btnTxt = sendBtn ? sendBtn.textContent : ''; if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = 'جاري تسجيل الأوردر...'; }
+  const errEl = document.getElementById('chkErr'); if (errEl) errEl.style.display = 'none';
+  // open the tab synchronously so mobile popup blockers allow it, then point it at WhatsApp after the save is confirmed
+  let w = null; try { w = window.open('', '_blank'); } catch (e) {}
+  const ok = await saveOrderToSupabase({
     order_type: orderType,
     customer_info: customerInfo,
-    notes: generalNotes,
+    notes: ('[' + ref + '] ' + generalNotes).trim(),
     items: cart.map(c => ({ name: c.name, size: c.sizeLabel, qty: c.qty, price: c.price, note: c.note || '' })),
     subtotal: totals.subtotal,
     tax: 0,
@@ -2886,13 +2900,27 @@ function sendOrderToWhatsApp() {
     lng: totals.isDelivery ? chk.lng : null,
     distance_km: totals.isDelivery ? chk.dist : null
   });
+  orderBusy = false;
+  if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = btnTxt; }
+  if (!ok) {
+    if (w) { try { w.close(); } catch (e) {} }
+    showChkErr('الأوردر ماتسجلش (النت ضعيف أو في مشكلة). السلة زي ما هي، جرب تاني.');
+    showToast('الأوردر ماتسجلش، جرب تاني');
+    return;
+  }
+  if (IS_DEMO) {
+    if (w) { try { w.close(); } catch (e) {} }
+    chk.notes = ''; clearCart(); closeModal('cartModal');
+    showToast('نسخة تجريبية: الأوردر ' + ref + ' اتسجل تجريبي فقط ومابعتناش حاجة');
+    return;
+  }
   const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`;
-  window.open(url, '_blank');
+  if (w) { w.location.href = url; } else { window.location.href = url; }
 
   chk.notes = '';
   clearCart();
   closeModal('cartModal');
-  showToast('تم إرسال الأوردر وتفريغ السلة');
+  showToast('تم تسجيل الأوردر ' + ref + ' وفتحنا واتساب. لازم تبعت الرسالة');
 }
 
 function changeQty(key, delta) {
