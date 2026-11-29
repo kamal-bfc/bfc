@@ -1199,6 +1199,21 @@ html[dir=ltr] .field-label{text-align:left}
 .vi:has(.bfc-tag):active .vi-orb{transform:translateY(-6px) scale(1.06)!important}
 .vi:has(.bfc-tag) .vi-orb img{object-position:center 58%}
 </style>
+<style id="bfcExtras">
+.pair-wrap{margin-top:18px;padding-top:14px;border-top:1px solid rgba(200,161,90,.25)}
+.pair-title{font-family:'Cairo',serif;font-weight:700;font-size:13px;letter-spacing:.12em;color:#C8A15A;text-align:center;margin-bottom:10px}
+.pair-row{display:flex;justify-content:center;gap:14px}
+.pair-it{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:6px;width:92px;cursor:pointer;color:inherit;font-family:'Cairo'}
+.pair-orb{width:74px;height:74px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #C8A15A,0 8px 20px rgba(0,0,0,.35);transition:transform .35s}
+.pair-it:active .pair-orb,.pair-it:hover .pair-orb{transform:scale(1.1)}
+.pair-orb img{width:100%;height:100%;object-fit:cover;display:block}
+.pair-nm{font-size:11px;line-height:1.3;text-align:center;opacity:.9}
+#bfcProg{position:fixed;top:0;left:0;height:2px;width:0;z-index:9999;background:linear-gradient(90deg,#B88A3E,#F1D9A0);box-shadow:0 0 10px rgba(232,205,142,.7);pointer-events:none}
+#bfcDust{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.55}
+.section-title span:first-child{background:linear-gradient(100deg,#C8A15A 20%,#fff3cf 45%,#C8A15A 70%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:bfcShine 7s linear infinite}
+@keyframes bfcShine{0%{background-position:120% 0}100%{background-position:-100% 0}}
+@media(prefers-reduced-motion:reduce){.section-title span:first-child{animation:none}#bfcDust{display:none}}
+</style>
 </head>
 <body>
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("bfc_theme_v1")==="light"?"light":"dark")}catch(e){}</script>
@@ -2305,7 +2320,7 @@ function openDetail(itemId) {
   const off = item.available === false;
   const cat = categories.find(c => c.id === item.category);
   document.getElementById('detailBody').innerHTML = `
-    <div class="detail-media">${item.image ? `<img src="${item.image}" alt="${item.name}" />` : `<div class="detail-ph">${getDefaultIconSvg(item.icon)}</div>`}</div>
+    <div class="detail-media">${(window.velImgOf?velImgOf(item):item.image) ? `<img src="${window.velImgOf?velImgOf(item):item.image}" alt="${item.name}" />` : `<div class="detail-ph">${getDefaultIconSvg(item.icon)}</div>`}</div>
     <div class="detail-cat">${cat ? cat.label : ''}${item.isNew ? ' · جديد' : ''}</div>
     <div class="detail-name">${item.name}</div>
     <div class="detail-desc">${item.desc || ''}</div>
@@ -2318,9 +2333,24 @@ function openDetail(itemId) {
         </div>`).join('')}
     </div>
     <div class="detail-note">تُضاف رسوم الطلب عند التأكيد</div>
+    ${bfcPairHtml(item)}
     ${off ? '<div class="off-badge" style="text-align:center;margin-top:10px;">غير متاح حاليا</div>' : ''}
   `;
   document.getElementById('detailModal').classList.add('open');
+}
+
+
+function bfcPairHtml(item){
+  try{
+    const map={hot:['desserts','breakfast'],cold:['desserts','breakfast'],juice:['desserts','sandwiches'],monster:['sandwiches'],desserts:['hot','cold'],breakfast:['hot','cold'],sandwiches:['cold','juice'],coffee:['desserts']};
+    const cats=map[item.category]||['desserts'];
+    let h=0;for(const ch of item.id)h=(h*31+ch.charCodeAt(0))>>>0;
+    const pool=menuItems.filter(i=>cats.includes(i.category)&&i.id!==item.id&&i.available!==false&&i.sizes.some(z=>z.price)&&(window.velImgOf&&velImgOf(i)));
+    if(pool.length<3)return '';
+    const pick=[];for(let k=0;k<3;k++){pick.push(pool[(h+k*7919)%pool.length]);}
+    const uniq=[...new Set(pick)];
+    return '<div class="pair-wrap"><div class="pair-title" data-ar="يكمل معاه" data-en="Goes well with">يكمل معاه</div><div class="pair-row">'+uniq.map(p=>`<button class="pair-it" onclick="openDetail('${p.id}')"><span class="pair-orb"><img src="${velImgOf(p)}" alt="" loading="lazy"></span><span class="pair-nm">${p.name}</span></button>`).join('')+'</div></div>';
+  }catch(e){return '';}
 }
 
 function mapDbItem(r) {
@@ -3578,6 +3608,7 @@ window.addEventListener('appinstalled',function(){b.style.display='none';});})()
   function szOf(l){return isEn()&&SZ[l]?SZ[l]:l;}
   var LOCAL_IMG=new Set(["honey-nuts-jar","honey-plain-jar","nescafe-classic-jar","bfc-coffee-bag","instant-coffee-bag","coffee-blend","coffee-muhawaj","coffee-colombian","coffee-brazilian","coffee-habashi","coffee-french","coffee-hazelnut-beans","amrit","croissant-plain","croissant-oats","croissant-roumy","croissant-cheddar","patty-roumy","patty-feta-olive","croissant-chocolate","croissant-nutella","mini-pizza","supreme-breakfast","patty-jumbo","molten-pizza","fajita-chicken-meal","fajita-meat-meal","fajita-sandwich","tuna-sandwich","chia-bread-sandwich","oats-toast-sandwich","swiss-pan-sandwich","cheese-pie","italian-salad","chicken-caesar-salad","tuna-salad","syrian-chicken-wrap","turkish-chicken-pizza","sandwich-oats-coldcuts","triple-cheese-sandwich","croissant-witch","croissant-witch-oats","coldcuts-sandwich","turkish-pastrami-sandwich","pizza-deep-margherita","pizza-deep-mushroom","fateera-mix","fateera-sujuk","toast-mix","burger-pastrami","patini-mixed-meat","cookie-cup","tea-flavored","turkish-coffee-flavored","kiki-mango-kiwi","mango-peach","banana-nutella","peach-juice","kiwi-juice","borio","brazilian-yogurt","iced-milk","frappuccino", "iced-spanish-latte", "iced-caramel-macchiato", "iced-americano-black", "iced-americano-milk", "iced-cappuccino", "ice-latte", "ice-mocha", "iced-mocha-nutella", "iced-nescafe", "chocola-glace", "iced-nutella", "ms-vanilla", "ms-chocolate", "ms-mango-strawberry", "ms-nutella-caramel", "ms-lotus", "ms-oreo-coffee-berry", "smoothie-fruits", "smoothie-lemon-mint-watermelon", "brazilian-twist", "smoothie-passion-mint", "smoothie-mango-passion", "water", "orange-juice", "lemon-juice", "lemon-mint-juice", "mango-juice", "strawberry-juice", "guava-juice", "watermelon-juice", "pomegranate-juice", "guava-mint", "mango-oreo", "florida", "red-lady", "sun-shine", "cherry-cola", "refresh-mint", "blue-sky", "mix-juices", "monster-original", "monster-mango", "monster-zero"]);
   function imgOf(i){ if(i.image) return i.image; if(HOT_IMG[i.id]) return HOT_IMG[i.id]; return LOCAL_IMG.has(i.id)?'img/'+i.id+'.webp':''; }
+  window.velImgOf=imgOf;
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   var AR=/[\u0600-\u06FF]|ج\.م/;
   function tr(s){ var tt=s.trim(); if(CAT[tt]) return s.replace(tt,CAT[tt]); for(var i=0;i<PH.length;i++){ if(s.indexOf(PH[i][0])>-1) s=s.split(PH[i][0]).join(PH[i][1]); } return s; }
@@ -4232,5 +4263,20 @@ html[data-theme="light"] .cart-item,html[data-theme="light"] .cart-row{backgroun
 })();
 </script>
 
+<div id="bfcProg"></div><canvas id="bfcDust"></canvas>
+<script id="bfcFx">
+(function(){
+  var pg=document.getElementById('bfcProg');
+  function prog(){var h=document.documentElement.scrollHeight-innerHeight;pg.style.width=(h>0?Math.min(100,scrollY/h*100):0)+'%';}
+  addEventListener('scroll',prog,{passive:true});prog();
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  var c=document.getElementById('bfcDust'),x=c.getContext('2d'),W,H,P=[],N=innerWidth<700?26:50;
+  function rs(){W=c.width=innerWidth;H=c.height=innerHeight;}rs();addEventListener('resize',rs);
+  for(var i=0;i<N;i++)P.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.6+.4,v:Math.random()*.25+.08,a:Math.random()*.6+.2,d:Math.random()*6});
+  var last=0,run=true;document.addEventListener('visibilitychange',function(){run=!document.hidden;if(run)requestAnimationFrame(f)});
+  function f(t){if(!run)return;if(t-last>40){last=t;x.clearRect(0,0,W,H);for(var i=0;i<N;i++){var p=P[i];p.y-=p.v;p.x+=Math.sin(t/2200+p.d)*.15;if(p.y<-4){p.y=H+4;p.x=Math.random()*W}x.beginPath();x.arc(p.x,p.y,p.r,0,6.283);x.fillStyle='rgba(232,205,142,'+(p.a*(.6+.4*Math.sin(t/900+p.d)))+')';x.fill();}}requestAnimationFrame(f)}
+  requestAnimationFrame(f);
+})();
+</script>
 </body>
 </html>
