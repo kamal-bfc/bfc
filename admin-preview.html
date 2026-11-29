@@ -517,7 +517,7 @@ function sw(id,label,bad){ return '<label class="sw'+(bad?' bad':'')+'"><span>'+
 var setView=$('setView'), feesCard=setView.querySelector('.card');
 feesCard.classList.add('sec'); feesCard.id='secFees';
 var nav=document.createElement('div'); nav.className='subnav';
-var secs=[['ops','🚦 التشغيل'],['hrs','🕘 المواعيد'],['ann','📢 الإعلان'],['con','📞 التواصل'],['fees','💰 الرسوم والتوصيل']];
+var secs=[['ops','🚦 التشغيل'],['hrs','🕘 المواعيد'],['ann','📢 الإعلان'],['con','📞 التواصل'],['fees','💰 الرسوم والتوصيل'],['seed','🍽 المنيو الجديد']];
 nav.innerHTML=secs.map(function(s,i){return '<button data-sec="'+s[0]+'" class="'+(i?'':'on')+'">'+s[1]+'</button>';}).join('');
 setView.insertBefore(nav,setView.firstChild);
 var st=document.createElement('div'); st.id='ctlStatus'; setView.insertBefore(st,nav.nextSibling);
@@ -540,6 +540,7 @@ mk('con','<h3>📞 التواصل والعنوان</h3><div class="hint">رقم 
  +'<label>عنوان الفرع (بيظهر للزبائن)</label><input id="cAddr" placeholder="مثال: محطة الرمل، الإسكندرية">'
  +'<label>رقم تليفون للعرض (اختياري)</label><input id="cTel" type="tel" placeholder="01xxxxxxxxx">'
  +'<button id="cSave">حفظ</button><span id="cM"></span>');
+mk('seed','<h3>🍽 ربط المنيو الجديد</h3><div class="hint">الموقع الجديد فيه أصناف وصور مش موجودة في قاعدة البيانات (حلويات، فطار، قسم البن، مشروبات جديدة). الزرار ده بيضيفها كلها هنا عشان تقدر تعدلها وتغير أسعارها وتقفلها من الإدارة. مش بيغير أي صنف موجود ولا أسعاره، وبيضيف الصور للأصناف اللي من غير صورة. اضغط مرة واحدة بس. الأصناف اللي من غير سعر بتظهر "السعر قريبا" لحد ما تكتب سعرها.</div><div id="sdInfo" class="muted" style="margin-bottom:10px"></div><button id="sdGo">استيراد المنيو الجديد</button><span id="sdM"></span>');
 var hd=$('hDays'); DAYS.forEach(function(d,i){ var r=document.createElement('div'); r.className='hrow'; r.innerHTML='<b>'+d+'</b><input type="time" class="ho"><input type="time" class="hc"><label class="o"><input type="checkbox" class="hx"> إجازة</label>'; hd.appendChild(r); });
 function showSec(k){ nav.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.dataset.sec===k);}); setView.querySelectorAll('.sec').forEach(function(s){ s.classList.toggle('on',s.id==='sec'+k[0].toUpperCase()+k.slice(1)); }); }
 nav.onclick=function(e){ var b=e.target.closest('button[data-sec]'); if(b) showSec(b.dataset.sec); };
@@ -557,7 +558,24 @@ $('oSave').onclick=function(){ saveKeys([sv('store_pause',{paused:$('oPause').ch
 $('hSave').onclick=function(){ var days=[].map.call(hd.querySelectorAll('.hrow'),function(r){return {off:r.querySelector('.hx').checked,open:r.querySelector('.ho').value||'09:00',close:r.querySelector('.hc').value||'23:00'};}); saveKeys([sv('store_hours',{on:$('hOn').checked,days:days,msg:$('hMsg').value.trim().slice(0,160)})],$('hM')); };
 $('aSave').onclick=function(){ saveKeys([sv('site_banner',{on:$('aOn').checked,text:$('aText').value.trim().slice(0,200),color:$('aColor').value})],$('aM')); };
 $('cSave').onclick=function(){ var w=$('cWa').value.replace(/[٠-٩]/g,function(c){return '٠١٢٣٤٥٦٧٨٩'.indexOf(c);}).replace(/\D/g,''); if(/^01\d{9}$/.test(w)) w='20'+w.slice(1); if(w&&!/^\d{11,15}$/.test(w)){ $('cM').className='err'; $('cM').textContent='رقم الواتساب غلط (11 رقم على الأقل، بالصيغة الدولية)'; return; } if(w&&!confirm('الأوردرات هتروح على الرقم '+w+'. متأكد؟'))return; $('cWa').value=w; saveKeys([sv('contact',{whatsapp:w,address:$('cAddr').value.trim().slice(0,160),phone:$('cTel').value.trim().slice(0,30)})],$('cM')); };
-var ls=window.loadSettings; window.loadSettings=async function(){ await ls(); fill(); };
+
+async function seedInfo(){ var el=$('sdInfo'); try{ if(!items||!items.length) await loadMenu(); var sd=await (await fetch('menu-seed.json?'+Date.now())).json(); var have={}; items.forEach(function(i){have[i.id]=1;}); var miss=sd.items.filter(function(i){return !have[i.id];}).length; el.textContent=SET.menu_seeded===true?'تم الاستيراد قبل كده ✅ (المنيو بيتحكم فيه من هنا بالكامل)':'ناقص '+miss+' صنف في قاعدة البيانات'; $('sdGo').style.display=SET.menu_seeded===true?'none':''; }catch(e){ el.textContent='تعذر قراءة الملف'; } }
+$('sdGo').onclick=async function(){ var m=$('sdM'); m.className='muted'; m.textContent='جاري الاستيراد...';
+  try{ if(!confirm('هيتم إضافة الأصناف الجديدة والصور الناقصة. الأصناف الموجودة وأسعارها مش هتتغير. تكمل؟')) { m.textContent=''; return; }
+    var sd=await (await fetch('menu-seed.json?'+Date.now())).json(); await loadMenu();
+    var haveC={}; cats.forEach(function(c){haveC[c.id]=c;}); var newC=sd.cats.filter(function(c){return !haveC[c.id];});
+    if(newC.length) await call('/rest/v1/bfc_categories?on_conflict=id',{method:'POST',body:JSON.stringify(newC),headers:{Prefer:'resolution=ignore-duplicates,return=minimal'}});
+    if(haveC.coffee&&haveC.coffee.label==='بن') await call('/rest/v1/bfc_categories?id=eq.coffee',{method:'PATCH',body:JSON.stringify({label:'قسم البن'}),headers:{Prefer:'return=minimal'}});
+    var have={}; items.forEach(function(i){have[i.id]=i;});
+    var miss=sd.items.filter(function(i){return !have[i.id];}).map(function(i){ return {id:i.id,name:i.name,descr:i.descr,category_id:i.category_id,icon:i.icon,image_url:i.image_url,points_mult:i.points_mult,featured:i.featured,is_new:i.is_new,available:i.available,sizes:i.sizes,sort:i.sort,updated_at:new Date().toISOString()}; });
+    if(miss.length) await call('/rest/v1/bfc_items?on_conflict=id',{method:'POST',body:JSON.stringify(miss),headers:{Prefer:'resolution=ignore-duplicates,return=minimal'}});
+    var img=sd.items.filter(function(i){return have[i.id]&&!have[i.id].image_url&&i.image_url;}), k=0;
+    async function w(){ while(k<img.length){ var i=img[k++]; await call('/rest/v1/bfc_items?id=eq.'+encodeURIComponent(i.id),{method:'PATCH',body:JSON.stringify({image_url:i.image_url}),headers:{Prefer:'return=minimal'}}); m.textContent='جاري الاستيراد... '+k+'/'+img.length; } }
+    await Promise.all([w(),w(),w(),w()]);
+    await call('/rest/v1/bfc_settings?on_conflict=key',{method:'POST',body:JSON.stringify([sv('menu_seeded',true)]),headers:{Prefer:'resolution=merge-duplicates,return=minimal'}}); SET.menu_seeded=true;
+    await loadMenu(); m.className='okmsg'; m.textContent='تم ✅ أضفت '+miss.length+' صنف و'+img.length+' صورة'; seedInfo();
+  }catch(e){ m.className='err'; m.textContent='حصل خطأ، مفيش حاجة اتمسحت. جرب تاني'; } };
+var ls=window.loadSettings; window.loadSettings=async function(){ await ls(); fill(); seedInfo(); };
 showSec('ops');
 // ===== menu: quick price, duplicate, sold out today =====
 async function loadSO(){ try{ var r=await call('/rest/v1/bfc_settings?select=key,value&key=eq.soldout_today'); if(r&&r[0])SET.soldout_today=r[0].value; }catch(e){} }
