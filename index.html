@@ -4524,5 +4524,41 @@ document.getElementById('ibGo').onclick=function(){
 window.addEventListener('load',function(){setTimeout(show,600);});
 })();
 </script>
+<script id="bfc-backnav">
+(function(){
+var OV=[['#ibHint','.hx'],['#bcSheet','.bx']];
+function isOpen(el){if(!el)return false;if(el.classList.contains('modal-backdrop'))return el.classList.contains('open');if(el.id==='ibHint')return el.classList.contains('open');var d=getComputedStyle(el).display;return d!=='none';}
+function overlays(){var l=[].slice.call(document.querySelectorAll('.modal-backdrop')).map(function(e){return [e,'.close-btn']});OV.forEach(function(o){var e=document.querySelector(o[0]);if(e)l.push([e,o[1]])});return l;}
+function openList(){return overlays().filter(function(o){return isOpen(o[0])});}
+var depth=0,ignore=0,tabPushed=false,curTab='home',navigating=false;
+function push(k){try{history.pushState({bfc:k},'');}catch(e){}}
+function back(n){ignore++;try{history.go(-n);}catch(e){ignore--;}}
+try{history.replaceState({bfc:'base'},'');}catch(e){}
+function sync(){var n=openList().length;
+  while(depth<n){push('ov');depth++;}
+  if(depth>n){var d=depth-n;depth=n;back(d);}
+}
+var mo=new MutationObserver(function(){sync();});
+function arm(){overlays().forEach(function(o){mo.observe(o[0],{attributes:true,attributeFilter:['class','style']});});}
+arm();
+// tabs
+var _st=window.switchTab;
+if(typeof _st==='function'){window.switchTab=function(tab){
+  var r=_st.apply(this,arguments);
+  if(navigating){curTab=tab;return r;}
+  if(tab!=='home'&&tab!=='search'&&!tabPushed){push('tab');tabPushed=true;}
+  else if((tab==='home')&&tabPushed&&depth===0){tabPushed=false;back(1);}
+  curTab=tab;return r;};}
+window.addEventListener('popstate',function(){
+  if(ignore>0){ignore--;return;}
+  var o=openList();
+  if(o.length){depth=Math.max(0,depth-1);var top=o[o.length-1];var b=top[0].querySelector(top[1]);if(b)b.click();else{top[0].classList.remove('open');top[0].style.display='none';}
+    // make sure observer sees the new state without pushing again
+    if(openList().length>depth){var x=openList();x[x.length-1][0].classList.remove('open');}
+    return;}
+  if(tabPushed){tabPushed=false;navigating=true;try{window.switchTab('home');}catch(e){}navigating=false;return;}
+});
+})();
+</script>
 </body>
 </html>
