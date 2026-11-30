@@ -1283,6 +1283,8 @@ window.bfcGoMenu=function(){try{switchTab('home')}catch(e){}setTimeout(function(
 @keyframes viSpark{0%,100%{opacity:0;transform:scale(.3)}45%{opacity:.85;transform:scale(1)}75%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.vi.live .vi-orb img,.vi.live .vi-orb::after,.vd-shine::after,.vd-spark i{animation:none!important}.vd-spark,.vd-shine{display:none}}
 #velBag{display:none!important}
+#menuAnchor{scroll-margin-top:64px}
+.vtop .vh-btns{gap:8px}
 #ib{display:none!important}
 body.has-ib .vtop{top:0!important}
 #velInstall{animation:none}
@@ -1314,7 +1316,6 @@ new MutationObserver(function(){scan();}).observe(document.body,{childList:true,
   </div>
   <div class="vh-btns">
     <div class="vlang" id="vlang" role="group" aria-label="Language"><button type="button" data-l="en" onclick="velLang('en')">EN</button><button type="button" data-l="ar" onclick="velLang('ar')">عربي</button></div>
-    <a class="vh-pill" href="#" onclick="openPoints();return false"><span data-ar="نقطي" data-en="MY POINTS">نقطي</span></a>
     <a class="vh-pill fill" id="velInstall" href="#" role="button" aria-label="install"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg> <span data-ar="تثبيت" data-en="INSTALL">تثبيت</span></a>
     <a class="vh-pill fill" id="velBag" href="#" onclick="openCart();return false"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg> <span data-ar="السلة" data-en="BAG">السلة</span> <b id="velCartN">0</b></a>
   </div>
@@ -1622,6 +1623,14 @@ window.addEventListener('load',function(){fetch((typeof SUPABASE_URL!=='undefine
         <input type="text" id="setAddr" class="field-input" autocomplete="street-address" />
       </div>
       <button type="button" class="primary-btn" onclick="saveProfile()" data-ar="حفظ البيانات" data-en="SAVE DETAILS">حفظ البيانات</button>
+    </div>
+
+    <div class="set-card">
+      <div class="set-label" data-ar="نقاطي" data-en="MY POINTS">نقاطي</div>
+      <div class="set-row">
+        <span data-ar="رصيدك ومكافآتك في BFC" data-en="Your BFC balance and rewards">رصيدك ومكافآتك في BFC</span>
+        <button type="button" class="primary-btn" style="width:auto;padding:10px 22px;margin:0" onclick="openPoints()" data-ar="نقطي" data-en="MY POINTS">نقطي</button>
+      </div>
     </div>
 
     <div class="set-card">
