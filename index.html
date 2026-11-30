@@ -3121,8 +3121,8 @@ renderCategories();
 renderFeatured();
 renderMenu();
 updateCartBadges();
-// DEMO BUILD: keep the demo menu local so it never mirrors the live DB
-try{ localStorage.removeItem('bfc_menu_cache_v3'); }catch(e){}
+// Menu: built-in list renders first (fallback), then the admin menu from the DB replaces it when the read succeeds
+loadMenuFromDb();
 loadSettingsFromDb();
 
 // ================= 10 CUSTOM PHOTO SLOTS ("صورتك") + AI ENHANCE ON DOWNLOAD =================
@@ -3815,7 +3815,7 @@ var so=window.sendOrderToWhatsApp; window.sendOrderToWhatsApp=function(){ window
   function descOf(i){return isEn()&&EN[i.id]?EN[i.id][1]:(i.desc||'');}
   function szOf(l){return isEn()&&SZ[l]?SZ[l]:l;}
   var LOCAL_IMG=new Set(["honey-nuts-jar","honey-plain-jar","nescafe-classic-jar","bfc-coffee-bag","instant-coffee-bag","coffee-blend","coffee-muhawaj","coffee-colombian","coffee-brazilian","coffee-habashi","coffee-french","coffee-hazelnut-beans","amrit","croissant-plain","croissant-oats","croissant-roumy","croissant-cheddar","patty-roumy","patty-feta-olive","croissant-chocolate","croissant-nutella","mini-pizza","supreme-breakfast","patty-jumbo","molten-pizza","fajita-chicken-meal","fajita-meat-meal","fajita-sandwich","tuna-sandwich","chia-bread-sandwich","oats-toast-sandwich","swiss-pan-sandwich","cheese-pie","italian-salad","chicken-caesar-salad","tuna-salad","syrian-chicken-wrap","turkish-chicken-pizza","sandwich-oats-coldcuts","triple-cheese-sandwich","croissant-witch","croissant-witch-oats","coldcuts-sandwich","turkish-pastrami-sandwich","pizza-deep-margherita","pizza-deep-mushroom","fateera-mix","fateera-sujuk","toast-mix","burger-pastrami","patini-mixed-meat","cookie-cup","tea-flavored","turkish-coffee-flavored","kiki-mango-kiwi","mango-peach","banana-nutella","peach-juice","kiwi-juice","borio","brazilian-yogurt","iced-milk","frappuccino", "iced-spanish-latte", "iced-caramel-macchiato", "iced-americano-black", "iced-americano-milk", "iced-cappuccino", "ice-latte", "ice-mocha", "iced-mocha-nutella", "iced-nescafe", "chocola-glace", "iced-nutella", "ms-vanilla", "ms-chocolate", "ms-mango-strawberry", "ms-nutella-caramel", "ms-lotus", "ms-oreo-coffee-berry", "smoothie-fruits", "smoothie-lemon-mint-watermelon", "brazilian-twist", "smoothie-passion-mint", "smoothie-mango-passion", "water", "orange-juice", "lemon-juice", "lemon-mint-juice", "mango-juice", "strawberry-juice", "guava-juice", "watermelon-juice", "pomegranate-juice", "guava-mint", "mango-oreo", "florida", "red-lady", "sun-shine", "cherry-cola", "refresh-mint", "blue-sky", "mix-juices", "monster-original", "monster-mango", "monster-zero"]);
-  function imgOf(i){ if(i.category==='hot'&&window.BFC_HOTCUP&&BFC_HOTCUP[i.id]) return BFC_HOTCUP[i.id]; if(i.image) return i.image; if(HOT_IMG[i.id]) return HOT_IMG[i.id]; return LOCAL_IMG.has(i.id)?'img/'+i.id+'.webp':''; }
+  function imgOf(i){ if(i.image) return i.image; if(i.category==='hot'&&window.BFC_HOTCUP&&BFC_HOTCUP[i.id]) return BFC_HOTCUP[i.id]; if(HOT_IMG[i.id]) return HOT_IMG[i.id]; return LOCAL_IMG.has(i.id)?'img/'+i.id+'.webp':''; }
   window.velImgOf=imgOf; window.velNameOf=nameOf;
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   var AR=/[\u0600-\u06FF]|ج\.م/;
