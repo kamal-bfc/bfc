@@ -1259,6 +1259,43 @@ html[data-theme="light"] .close-btn{color:#5a4630!important}
 <script>
 window.bfcGoMenu=function(){try{switchTab('home')}catch(e){}setTimeout(function(){var a=document.getElementById('menuAnchor');if(a)a.scrollIntoView({behavior:'smooth',block:'start'});},80);};
 </script>
+<style id="bfc-fix-anim">
+/* natural cup photo in the item sheet: no overexposure, softer halo */
+.vd-orb img{filter:none!important}
+.vd-orb::before{background:radial-gradient(circle,rgba(232,205,142,.14),rgba(232,205,142,0) 66%)!important}
+/* smaller X */
+.close-btn{width:36px!important;height:36px!important;min-width:36px!important;font-size:16px!important}
+/* item sheet: non-hot shimmer + sparks (hot already has steam) */
+.vd-shine{position:absolute;inset:0;border-radius:50%;overflow:hidden;pointer-events:none;z-index:2;-webkit-mask-image:radial-gradient(closest-side,#000 70%,transparent 100%);mask-image:radial-gradient(closest-side,#000 70%,transparent 100%)}
+.vd-shine::after{content:'';position:absolute;top:-10%;bottom:-10%;width:34%;left:-45%;background:linear-gradient(100deg,transparent,rgba(255,244,220,.20),transparent);transform:skewX(-12deg);animation:vdShine 4.8s 1s ease-in-out infinite;will-change:transform}
+@keyframes vdShine{0%{transform:translateX(0) skewX(-12deg)}55%,100%{transform:translateX(480%) skewX(-12deg)}}
+.vd-spark{position:absolute;inset:0;pointer-events:none;z-index:3}
+.vd-spark i{position:absolute;width:5px;height:5px;border-radius:50%;background:#F4E2B2;opacity:0;box-shadow:0 0 8px 2px rgba(244,226,178,.6);animation:vdSpark 3.6s ease-in-out infinite}
+.vd-spark i:nth-child(1){left:22%;top:30%}.vd-spark i:nth-child(2){left:74%;top:22%;animation-delay:1.2s}.vd-spark i:nth-child(3){left:60%;top:70%;animation-delay:2.2s}
+@keyframes vdSpark{0%,100%{opacity:0;transform:scale(.3)}45%{opacity:.9;transform:scale(1)}70%{opacity:0;transform:scale(.5) translateY(-8px)}}
+/* menu cards: animate only while on screen (class .live set by JS) */
+.vi.live .vi-orb img{animation:viBreathe 5.5s ease-in-out infinite;will-change:transform}
+@keyframes viBreathe{0%,100%{transform:scale(1) translateY(0)}50%{transform:scale(1.035) translateY(-2px)}}
+.vi.live.c-hot .vi-orb::after{content:'';position:absolute;left:34%;right:34%;top:-4%;height:46%;pointer-events:none;border-radius:50%;background:radial-gradient(ellipse at 50% 70%,rgba(255,240,220,.38),rgba(255,240,220,0) 68%);filter:blur(7px);opacity:0;animation:viSteam 4.2s ease-in-out infinite;z-index:3}
+.vi.live.c-hot .vi-orb::after{box-shadow:none}
+@keyframes viSteam{0%{opacity:0;transform:translateY(14px) scale(.6,.7)}30%{opacity:.7}100%{opacity:0;transform:translateY(-30px) scale(1.3,1.5) translateX(5px)}}
+.vi.live:not(.c-hot) .vi-orb::after{content:'';position:absolute;width:5px;height:5px;border-radius:50%;left:68%;top:26%;background:#F4E2B2;box-shadow:0 0 8px 2px rgba(244,226,178,.55);opacity:0;animation:viSpark 3.8s ease-in-out infinite;pointer-events:none;z-index:3}
+@keyframes viSpark{0%,100%{opacity:0;transform:scale(.3)}45%{opacity:.85;transform:scale(1)}75%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.vi.live .vi-orb img,.vi.live .vi-orb::after,.vd-shine::after,.vd-spark i{animation:none!important}.vd-spark,.vd-shine{display:none}}
+#velBag{display:none!important}
+#ib{display:none!important}
+body.has-ib .vtop{top:0!important}
+#velInstall{animation:none}
+</style>
+<script id="bfc-live">
+document.addEventListener('DOMContentLoaded',function(){
+if(!('IntersectionObserver' in window))return;
+var io=new IntersectionObserver(function(es){es.forEach(function(e){e.target.classList.toggle('live',e.isIntersecting);});},{rootMargin:'40px'});
+function scan(r){(r||document).querySelectorAll&&(r||document).querySelectorAll('.vi:not([data-lv])').forEach(function(el){el.setAttribute('data-lv','1');io.observe(el);});}
+scan();
+new MutationObserver(function(){scan();}).observe(document.body,{childList:true,subtree:true});
+});
+</script>
 </head>
 <body>
 <div id="ib" dir="rtl" role="region" aria-label="install"><img src="apple-touch-icon.png" alt="BFC"><div class="t"><b id="ibT">ثبّت BFC على موبايلك</b><span id="ibS">افتح المنيو بضغطة من الشاشة الرئيسية</span></div><button class="go" id="ibGo" type="button">تثبيت</button><button class="x" id="ibX" type="button" aria-label="إغلاق">✕</button></div>
@@ -1278,6 +1315,7 @@ window.bfcGoMenu=function(){try{switchTab('home')}catch(e){}setTimeout(function(
   <div class="vh-btns">
     <div class="vlang" id="vlang" role="group" aria-label="Language"><button type="button" data-l="en" onclick="velLang('en')">EN</button><button type="button" data-l="ar" onclick="velLang('ar')">عربي</button></div>
     <a class="vh-pill" href="#" onclick="openPoints();return false"><span data-ar="نقطي" data-en="MY POINTS">نقطي</span></a>
+    <a class="vh-pill fill" id="velInstall" href="#" role="button" aria-label="install"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg> <span data-ar="تثبيت" data-en="INSTALL">تثبيت</span></a>
     <a class="vh-pill fill" id="velBag" href="#" onclick="openCart();return false"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg> <span data-ar="السلة" data-en="BAG">السلة</span> <b id="velCartN">0</b></a>
   </div>
 </header>
@@ -3863,7 +3901,7 @@ var so=window.sendOrderToWhatsApp; window.sendOrderToWhatsApp=function(){ window
   // ---- cards
   window.renderItemCard=function(item){
     var off=item.available===false, im=imgOf(item), nm=nameOf(item);
-    return '<div class="vi '+(off?'is-off':'')+(item.sizes.every(function(z){return !z.price;})?' np':'')+'" data-id="'+esc(item.id)+'" tabindex="0" onpointerdown="velPress(this,1)" onpointerup="velPress(this,0)" onpointerleave="velPress(this,0)" onclick="velTap(this,\''+item.id+'\')" onkeydown="if(event.key===\'Enter\')velTap(this,\''+item.id+'\')">'
+    return '<div class="vi c-'+esc(item.category)+' '+(off?'is-off':'')+(item.sizes.every(function(z){return !z.price;})?' np':'')+'" data-id="'+esc(item.id)+'" tabindex="0" onpointerdown="velPress(this,1)" onpointerup="velPress(this,0)" onpointerleave="velPress(this,0)" onclick="velTap(this,\''+item.id+'\')" onkeydown="if(event.key===\'Enter\')velTap(this,\''+item.id+'\')">'
       +'<div class="vi-orb">'+(im?'<img src="'+esc(im)+'" alt="'+esc(nm)+'" loading="lazy" decoding="async">':getDefaultIconSvg(item.icon))+'</div>'
       +(item.category==='coffee'?'<div class="bfc-tag">'+(isEn()?'BFC Product':'منتج BFC')+'</div>':'')
       +'<div class="vi-name"><span class="notr">'+esc(nm)+'</span>'+(item.isNew?'<span class="new-badge">NEW</span>':'')+'</div>'
@@ -3879,7 +3917,7 @@ var so=window.sendOrderToWhatsApp; window.sendOrderToWhatsApp=function(){ window
   // ---- fly to bag
   function fly(src){
     try{
-      var bag=document.getElementById('velBag'); if(!bag) return; var br=bag.getBoundingClientRect();
+      var bag=document.getElementById('velBag'); if(bag&&!bag.offsetWidth) bag=document.querySelector('.cart-fab'); if(!bag) return; var br=bag.getBoundingClientRect();
       if(src && !document.body.contains(src)) src=null;
       var r,bg='';
       if(src){ var orb=src.querySelector('.vi-orb,.vd-orb'); var im=orb&&orb.querySelector('img'); r=(orb||src).getBoundingClientRect(); bg=im?'url("'+im.src+'")':'radial-gradient(circle,#E8CD8E,#8a6228)'; }
@@ -3910,7 +3948,7 @@ var so=window.sendOrderToWhatsApp; window.sendOrderToWhatsApp=function(){ window
     var hasSugar=(item.category==='hot'||item.category==='cold'); var en=isEn();
     var prev=dsel; dsel={item:item,size:keep&&prev.item&&prev.item.id===id?prev.size:0,sugar:keep&&prev.item&&prev.item.id===id?prev.sugar:2,hasSugar:hasSugar};
     var im=imgOf(item), cl=cat?cat.label:''; if(en&&CAT[cl]) cl=CAT[cl];
-    var steam=item.category==='hot'?'<div class="vd-steam"><em></em><em></em><em></em></div>':'';
+    var steam=item.category==='hot'?'<div class="vd-steam"><em></em><em></em><em></em></div>':'<div class="vd-shine"></div><div class="vd-spark"><i></i><i></i><i></i></div>';
     document.getElementById('detailBody').innerHTML='<div class="vd">'
       +'<div class="vd-orb">'+steam+(im?'<img src="'+esc(im)+'" alt="'+esc(nameOf(item))+'">':getDefaultIconSvg(item.icon))+'</div>'
       +'<div class="k">'+esc(cl)+(item.isNew?' · NEW':'')+'</div>'
@@ -4514,13 +4552,17 @@ function hide(){b.classList.remove('show');document.body.classList.remove('has-i
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;});
 window.addEventListener('appinstalled',function(){hide();try{localStorage.setItem(KEY,String(Date.now()*2));}catch(e){}});
 document.getElementById('ibX').onclick=function(){closedNow=true;hide();};
-document.getElementById('ibGo').onclick=function(){
-  if(dp){dp.prompt();dp.userChoice&&dp.userChoice.then(function(){hide();}).catch(function(){});dp=null;return;}
+var vi=document.getElementById('velInstall');function hideBtn(){if(vi)vi.style.display='none';}
+if(standalone())hideBtn();
+window.addEventListener('appinstalled',hideBtn);
+var goFn=function(ev){if(ev&&ev.preventDefault)ev.preventDefault();
+  if(dp){var q=dp;dp.prompt();dp.userChoice&&dp.userChoice.then(function(r){if(r&&r.outcome==='accepted')hideBtn();}).catch(function(){});dp=null;return;}
   var e=en(),t=document.getElementById('ibHT'),l=document.getElementById('ibHL');
   if(ios){t.textContent=e?'Add BFC to your home screen':'ضيف BFC على الشاشة الرئيسية';l.innerHTML=e?'<li>Open this page in Safari</li><li>Tap the Share button (square with an arrow)</li><li>Choose "Add to Home Screen"</li><li>Tap Add</li>':'<li>افتح الموقع في Safari</li><li>اضغط زر المشاركة (المربع اللي فيه سهم)</li><li>اختار "إضافة إلى الشاشة الرئيسية"</li><li>اضغط "إضافة"</li>';}
   else{t.textContent=e?'Install BFC':'ثبّت BFC';l.innerHTML=e?'<li>Open the browser menu (three dots)</li><li>Choose "Install app" or "Add to Home screen"</li><li>Confirm</li>':'<li>افتح قائمة المتصفح (النقط التلاتة)</li><li>اختار "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية"</li><li>اضغط تأكيد</li>';}
   document.getElementById('ibHint').classList.add('open');
 };
+document.getElementById('ibGo').onclick=goFn;if(vi)vi.onclick=goFn;
 window.addEventListener('load',function(){setTimeout(show,600);});
 })();
 </script>
