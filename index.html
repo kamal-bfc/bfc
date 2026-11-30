@@ -1246,6 +1246,19 @@ body.has-ib .vtop{top:var(--ibh,48px)!important}
 #ibHint ol{margin:0;padding:0 20px 0 0;line-height:2;font-size:14.5px;color:#e9dcc2}
 #ibHint .hx{position:absolute;top:12px;left:12px;width:36px;height:36px;border-radius:50%;border:1px solid rgba(200,161,90,.4);background:rgba(255,255,255,.05);color:#E8CD8E;font-size:20px;cursor:pointer;font-family:inherit}
 </style>
+<style id="bfc-fix-modals">
+.modal-backdrop,#bcSheet{z-index:2147483002!important}
+.modal-sheet{max-height:88vh;max-height:88dvh}
+#detailModal .modal-sheet{max-height:92vh;max-height:92dvh}
+.modal-header{position:sticky;top:-18px;z-index:5;margin:-18px -18px 10px;padding:12px 14px 8px;background:linear-gradient(180deg,#14100b 70%,rgba(20,16,11,0))}
+#detailModal .modal-header{top:-14px;margin:-14px -22px 0;background:linear-gradient(180deg,rgba(14,10,6,.96) 55%,rgba(14,10,6,0))}
+html[data-theme="light"] .modal-header{background:linear-gradient(180deg,#FFFDF8 70%,rgba(255,253,248,0))}
+.close-btn{width:44px;height:44px;min-width:44px;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;background:rgba(200,161,90,.18)!important;border:1.5px solid var(--gold,#C8A15A)!important;color:#F4E2B2!important;flex:none}
+html[data-theme="light"] .close-btn{color:#5a4630!important}
+</style>
+<script>
+window.bfcGoMenu=function(){try{switchTab('home')}catch(e){}setTimeout(function(){var a=document.getElementById('menuAnchor');if(a)a.scrollIntoView({behavior:'smooth',block:'start'});},80);};
+</script>
 </head>
 <body>
 <div id="ib" dir="rtl" role="region" aria-label="install"><img src="apple-touch-icon.png" alt="BFC"><div class="t"><b id="ibT">ثبّت BFC على موبايلك</b><span id="ibS">افتح المنيو بضغطة من الشاشة الرئيسية</span></div><button class="go" id="ibGo" type="button">تثبيت</button><button class="x" id="ibX" type="button" aria-label="إغلاق">✕</button></div>
@@ -1340,7 +1353,7 @@ body.has-ib .vtop{top:var(--ibh,48px)!important}
 <div class="os-end">
   <div class="os-enjoy" dir="ltr">Enjoy today</div>
   <div class="os-enjoy-ar" data-ar="خد وقتك واستمتع" data-en="Take your time.">خد وقتك واستمتع</div>
-  <button class="os-cta" type="button" onclick="document.getElementById('menuAnchor').scrollIntoView({behavior:'smooth'})"><span data-ar="شوف المنيو" data-en="SEE THE MENU">شوف المنيو</span></button>
+  <button class="os-cta" type="button" onclick="bfcGoMenu()"><span data-ar="شوف المنيو" data-en="SEE THE MENU">شوف المنيو</span></button>
 </div>
 <script>
 (function(){var c=document.querySelectorAll('#ourStory .os-card');if(!('IntersectionObserver' in window)){c.forEach(function(e){e.classList.add('in')});return}
@@ -4490,17 +4503,17 @@ html[data-theme="light"] .cart-item,html[data-theme="light"] .cart-row{backgroun
 <script>
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
 (function(){
-var b=document.getElementById('ib'),dp=null,KEY='bfc_install_dismissed_v2';
+var b=document.getElementById('ib'),dp=null,KEY='bfc_install_dismissed_v3',closedNow=false;
 function en(){try{return localStorage.getItem('bfc_lang')==='en';}catch(e){return false;}}
 function standalone(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;}
-function dismissed(){try{var t=+localStorage.getItem(KEY);return t&&Date.now()-t<7*864e5;}catch(e){return false;}}
+function dismissed(){try{var t=+localStorage.getItem(KEY);return closedNow||(t&&t>Date.now()+864e9);}catch(e){return closedNow;}}
 var ua=navigator.userAgent||'',ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function texts(){var e=en();document.getElementById('ibT').textContent=e?'Install BFC on your phone':'ثبّت BFC على موبايلك';document.getElementById('ibS').textContent=e?'Open the menu in one tap from your home screen':'افتح المنيو بضغطة من الشاشة الرئيسية';document.getElementById('ibGo').textContent=e?'Install':'تثبيت';}
 function show(){if(standalone()||dismissed())return;texts();b.classList.add('show');document.body.classList.add('has-ib');document.documentElement.style.setProperty('--ibh',b.offsetHeight+'px');}
 function hide(){b.classList.remove('show');document.body.classList.remove('has-ib');}
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;});
 window.addEventListener('appinstalled',function(){hide();try{localStorage.setItem(KEY,String(Date.now()*2));}catch(e){}});
-document.getElementById('ibX').onclick=function(){hide();try{localStorage.setItem(KEY,String(Date.now()));}catch(e){}};
+document.getElementById('ibX').onclick=function(){closedNow=true;hide();};
 document.getElementById('ibGo').onclick=function(){
   if(dp){dp.prompt();dp.userChoice&&dp.userChoice.then(function(){hide();}).catch(function(){});dp=null;return;}
   var e=en(),t=document.getElementById('ibHT'),l=document.getElementById('ibHL');
